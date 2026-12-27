@@ -17,22 +17,28 @@ extension PinputControllerExt on TextEditingController {
 
   /// Sets Pinput value
   void setText(String pin) {
-    text = pin;
-    moveCursorToEnd();
+    _setPin(pin);
   }
 
   /// Deletes the last pin of the value.
   void deleteLastPin() {
     if (text.isEmpty) return;
-    text = text.characters.skipLast(1).string;
-    moveCursorToEnd();
+    _setPin(text.characters.skipLast(1).string);
   }
 
   /// Appends [pin] at the end of the value. A [Pinput] using this controller
   /// ignores what goes past [Pinput.length].
   void appendPin(String pin) {
-    text = '$text$pin';
-    moveCursorToEnd();
+    _setPin('$text$pin');
+  }
+
+  /// Sets the text and the cursor in one step, so listeners run once and never
+  /// see the invalid selection that the [text] setter leaves.
+  void _setPin(String pin) {
+    value = TextEditingValue(
+      text: pin,
+      selection: TextSelection.collapsed(offset: pin.length),
+    );
   }
 
   /// Moves cursor at the end

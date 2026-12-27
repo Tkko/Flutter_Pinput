@@ -243,7 +243,8 @@ class Pinput extends StatefulWidget {
   /// See more details in [HapticFeedback]
   final HapticFeedbackType hapticFeedback;
 
-  /// See [EditableText.mouseCursor]
+  /// See [EditableText.mouseCursor]. By default the text cursor, or the basic
+  /// cursor with [PinInputMode.disabled] and [PinInputMode.customKeyboard].
   final MouseCursor? mouseCursor;
 
   /// App-owned validation feedback. Defaults to [PinValidationState.idle].

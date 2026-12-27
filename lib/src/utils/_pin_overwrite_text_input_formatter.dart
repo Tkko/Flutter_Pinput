@@ -2,36 +2,38 @@ part of '../pinput.dart';
 
 /// Removes whitespace and dashes, so formatted codes can be pasted. Doesn't
 /// filter by digits, since those can be in any script.
-class _SeparatorTextInputFormatter extends TextInputFormatter {
-  const _SeparatorTextInputFormatter();
+final _separatorFormatter = FilteringTextInputFormatter.deny(
+  RegExp(r'[\s\-\u2010-\u2015]'),
+);
 
-  static final _separators = RegExp(r'[\s\-\u2010-\u2015]');
-  static final _filter = FilteringTextInputFormatter.deny(_separators);
+/// Runs [formatters] and ignores an edit when they remove everything that was
+/// typed over the selected pins. Without the typed text such an edit would look
+/// like a deletion of those pins.
+class _RejectingTextInputFormatter extends TextInputFormatter {
+  const _RejectingTextInputFormatter(this.formatters);
+
+  final List<TextInputFormatter> formatters;
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
-  ) => _insertsOnlySeparators(oldValue, newValue.text)
-      ? oldValue
-      : _filter.formatEditUpdate(oldValue, newValue);
-
-  /// Without its separators such an edit would look like a deletion of the
-  /// selected pins.
-  bool _insertsOnlySeparators(TextEditingValue oldValue, String newText) {
+  ) {
+    final formatted = formatters.fold(
+      newValue,
+      (value, formatter) => formatter.formatEditUpdate(oldValue, value),
+    );
     final selection = oldValue.selection;
-    if (!selection.isValid) return false;
+    if (!selection.isValid || selection.isCollapsed) return formatted;
     final before = selection.textBefore(oldValue.text);
     final after = selection.textAfter(oldValue.text);
-    if (newText.length <= before.length + after.length ||
-        !newText.startsWith(before) ||
-        !newText.endsWith(after)) {
-      return false;
-    }
-    return newText
-        .substring(before.length, newText.length - after.length)
-        .replaceAll(_separators, '')
-        .isEmpty;
+    final insertsText =
+        newValue.text.length > before.length + after.length &&
+        newValue.text.startsWith(before) &&
+        newValue.text.endsWith(after);
+    return insertsText && formatted.text == '$before$after'
+        ? oldValue
+        : formatted;
   }
 }
 

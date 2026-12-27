@@ -95,7 +95,10 @@ class _PinItem extends StatelessWidget {
 
   Widget _buildCursor(BuildContext context, PinTheme pinTheme) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (state.widget.cursor._type == _PinCursorType.blinking && !reduceMotion) {
+    // An animation can't repeat without a duration.
+    if (state.widget.cursor._type == _PinCursorType.blinking &&
+        state.widget.cursor._blinkDuration > Duration.zero &&
+        !reduceMotion) {
       return _PinputAnimatedCursor(
         textStyle: pinTheme.textStyle,
         cursor: state.widget.cursor._child,

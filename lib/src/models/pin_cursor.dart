@@ -11,7 +11,7 @@ class PinCursor {
 
   /// Displays an animated cursor. Pass [child] to customize its appearance and
   /// [blinkDuration] to set how long one fade takes. The cursor does not blink
-  /// when the platform asks to reduce motion.
+  /// when the platform asks to reduce motion, or when [blinkDuration] is zero.
   const PinCursor.blinking({
     Widget? child,
     Duration blinkDuration = _PinputConstants._cursorBlinkDuration,

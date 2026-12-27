@@ -83,6 +83,7 @@ class PinputFormField extends FormField<String> {
          'Use forceErrorText to show an error in a PinputFormField',
        ),
        _validatesOnCompletion = autovalidateMode == null,
+       _onChanged = onChanged,
        super(
          initialValue: controller?.text ?? initialValue ?? '',
          enabled: inputMode != PinInputMode.disabled,
@@ -154,6 +155,8 @@ class PinputFormField extends FormField<String> {
   /// Whether [autovalidateMode] was omitted.
   final bool _validatesOnCompletion;
 
+  final ValueChanged<String>? _onChanged;
+
   @override
   FormFieldState<String> createState() => _PinputFormFieldState();
 }
@@ -197,7 +200,17 @@ class _PinputFormFieldState extends FormFieldState<String> {
   @override
   void didUpdateWidget(PinputFormField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_field.controller == oldWidget.controller) return;
+    if (_field.controller != oldWidget.controller) {
+      _updateController(oldWidget);
+    }
+    // Pinput cuts the text after this frame. Set first, so the controller
+    // listener doesn't count it as a user edit.
+    if (_field.length != oldWidget.length) {
+      setValue(_cut(_effectiveController.text));
+    }
+  }
+
+  void _updateController(PinputFormField oldWidget) {
     oldWidget.controller?.removeListener(_handleControllerChanged);
     if (_field.controller == null) {
       _createLocalController(oldWidget.controller!.value);
@@ -229,15 +242,22 @@ class _PinputFormFieldState extends FormFieldState<String> {
   @override
   void reset() {
     // Set first, so the controller listener doesn't count it as a user edit.
-    setValue(_initialValue);
+    final initialValue = _cut(_initialValue);
+    final changesPins = _effectiveController.text != initialValue;
+    setValue(initialValue);
     _isRestoringInitialValue = true;
     try {
-      _effectiveController.value = _valueOf(_initialValue);
+      _effectiveController.value = _valueOf(initialValue);
     } finally {
       _isRestoringInitialValue = false;
     }
     _isResettingValue = true;
     super.reset();
+    // Last, like in TextFormField, so the callback doesn't see the old error.
+    // An edit in onReset has already been reported.
+    if (changesPins && _effectiveController.text == initialValue) {
+      _field._onChanged?.call(initialValue);
+    }
   }
 
   /// [FormFieldState.reset] sets the value to [FormField.initialValue], which

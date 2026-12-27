@@ -96,7 +96,8 @@ class _PinputState extends State<Pinput>
   }
 
   TextEditingValue _insertPinText(String text, int index) {
-    if (index == widget.length && _firstEmptySlotIndex == widget.length) {
+    // Past the last pin there is nothing to type into, also when a gap is left.
+    if (index >= widget.length) {
       return _editingValueForSlot(index);
     }
     var currentSlot = index.clamp(0, widget.length - 1);
@@ -293,8 +294,12 @@ class _PinputState extends State<Pinput>
   }
 
   void _onChanged(String pin) {
+    // The form field calls onChanged itself, once its error is gone.
+    if (_isFormReset) return;
     widget.onChanged?.call(pin);
-    if (_completed && !_isFormReset) {
+    // onChanged can set another text, which has already been reported.
+    if (!mounted || pin != this.pin) return;
+    if (_completed) {
       // While the user edits a pin in the middle, the PIN is only "completed"
       // once the cursor reaches the end, so auto-submitting apps never receive
       // a half-edited code.
@@ -533,10 +538,12 @@ class _PinputState extends State<Pinput>
 
   Widget _buildEditable() {
     final formatters = <TextInputFormatter>[
-      ...?widget.inputFormatters,
-      if (widget.inputFormatters == null &&
-          widget.keyboard.type == TextInputType.number)
-        const _SeparatorTextInputFormatter(),
+      _RejectingTextInputFormatter([
+        ...?widget.inputFormatters,
+        if (widget.inputFormatters == null &&
+            widget.keyboard.type == TextInputType.number)
+          _separatorFormatter,
+      ]),
       if (widget.editMode != PinEditMode.none)
         _PinOverwriteTextInputFormatter(this),
       LengthLimitingTextInputFormatter(
@@ -565,7 +572,9 @@ class _PinputState extends State<Pinput>
           rendererIgnoresPointer: true,
           enableInteractiveSelection: widget.enableInteractiveSelection,
           enableIMEPersonalizedLearning: false,
-          textInputAction: widget.keyboard.textInputAction,
+          // EditableText defaults to a newline for TextInputType.multiline.
+          textInputAction:
+              widget.keyboard.textInputAction ?? TextInputAction.done,
           textCapitalization: widget.keyboard.textCapitalization,
           selectionColor: _PinputConstants._transparent,
           keyboardType: widget.keyboard.type,
@@ -614,7 +623,10 @@ class _PinputState extends State<Pinput>
 
   MouseCursor get _effectiveMouseCursor {
     return WidgetStateProperty.resolveAs<MouseCursor>(
-      widget.mouseCursor ?? SystemMouseCursors.text,
+      widget.mouseCursor ??
+          (_useNativeKeyboard
+              ? WidgetStateMouseCursor.textable
+              : SystemMouseCursors.basic),
       <WidgetState>{
         if (!isEnabled) WidgetState.disabled,
         if (_isHovering) WidgetState.hovered,

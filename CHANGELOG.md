@@ -83,6 +83,9 @@ for before and after code. There is also a
   announce the default error message.
 - Dragging the cursor with the iOS keyboard no longer moves it to an unsupported
   position.
+- `onCompleted` is no longer called a second time with an old PIN when `onChanged`
+  completes the PIN.
+- `controller.setText` notifies listeners once, with the cursor already at the end.
 
 #### 7.0.0 · 24/08/2026
 
