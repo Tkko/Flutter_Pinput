@@ -536,7 +536,7 @@ class _PinputState extends State<Pinput>
       ...?widget.inputFormatters,
       if (widget.inputFormatters == null &&
           widget.keyboard.type == TextInputType.number)
-        _separatorFormatter,
+        const _SeparatorTextInputFormatter(),
       if (widget.editMode != PinEditMode.none)
         _PinOverwriteTextInputFormatter(this),
       LengthLimitingTextInputFormatter(

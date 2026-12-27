@@ -2,9 +2,38 @@ part of '../pinput.dart';
 
 /// Removes whitespace and dashes, so formatted codes can be pasted. Doesn't
 /// filter by digits, since those can be in any script.
-final _separatorFormatter = FilteringTextInputFormatter.deny(
-  RegExp(r'[\s\-\u2010-\u2015]'),
-);
+class _SeparatorTextInputFormatter extends TextInputFormatter {
+  const _SeparatorTextInputFormatter();
+
+  static final _separators = RegExp(r'[\s\-\u2010-\u2015]');
+  static final _filter = FilteringTextInputFormatter.deny(_separators);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => _insertsOnlySeparators(oldValue, newValue.text)
+      ? oldValue
+      : _filter.formatEditUpdate(oldValue, newValue);
+
+  /// Without its separators such an edit would look like a deletion of the
+  /// selected pins.
+  bool _insertsOnlySeparators(TextEditingValue oldValue, String newText) {
+    final selection = oldValue.selection;
+    if (!selection.isValid) return false;
+    final before = selection.textBefore(oldValue.text);
+    final after = selection.textAfter(oldValue.text);
+    if (newText.length <= before.length + after.length ||
+        !newText.startsWith(before) ||
+        !newText.endsWith(after)) {
+      return false;
+    }
+    return newText
+        .substring(before.length, newText.length - after.length)
+        .replaceAll(_separators, '')
+        .isEmpty;
+  }
+}
 
 class _PinOverwriteTextInputFormatter extends TextInputFormatter {
   final _PinputState state;

@@ -30,7 +30,8 @@ class PinKeyboard {
   /// The appearance of the keyboard.
   /// This setting is only honored on iOS devices.
   /// If unset, it is dark when the ambient [DefaultTextStyle] has a light color,
-  /// and follows the system brightness when that style has no color.
+  /// and follows the system brightness when that style has no color. Set it when
+  /// the text color around the pins differs from the rest of the app.
   final Brightness? keyboardAppearance;
 
   /// See [EditableText.enableSuggestions]

@@ -190,6 +190,40 @@ void main() {
       });
     }
 
+    // PinEditMode.none can't select a single pin at the start.
+    for (final mode in [PinEditMode.clearFollowing, PinEditMode.overwrite]) {
+      testWidgets('typed over a selected pin change nothing, ${mode.name}', (
+        tester,
+      ) async {
+        final controller = TextEditingController(text: '123456');
+        addTearDown(controller.dispose);
+        await tester.pumpApp(Pinput(controller: controller, editMode: mode));
+        await tester.tap(find.byType(AnimatedContainer).first);
+        await tester.pump();
+        const selection = TextSelection(baseOffset: 0, extentOffset: 1);
+        expect(controller.selection, selection);
+        for (final separator in [' ', '-']) {
+          tester.testTextInput.updateEditingValue(
+            TextEditingValue(
+              text: '${separator}23456',
+              selection: const TextSelection.collapsed(offset: 1),
+            ),
+          );
+          await tester.pump();
+          expect(controller.text, '123456');
+        }
+        expect(controller.selection, selection);
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: '923456',
+            selection: TextSelection.collapsed(offset: 1),
+          ),
+        );
+        await tester.pump();
+        expect(controller.text, mode == PinEditMode.overwrite ? '923456' : '9');
+      });
+    }
+
     testWidgets('keep digits of other scripts', (tester) async {
       expect(
         await paste(tester, '١٢٣-٤٥٦', (done) => Pinput(onCompleted: done)),
@@ -313,6 +347,28 @@ void main() {
         );
       });
     }
+  }
+
+  for (final os in Brightness.values) {
+    testWidgets('without a Material the ${os.name} OS decides', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = os;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Pinput(validationState: PinValidationState.invalid('Wrong')),
+        ),
+      );
+      expect(
+        tester.widget<Text>(find.text('Wrong')).style!.color,
+        os == Brightness.dark ? _dark : _light,
+      );
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .keyboardAppearance,
+        os,
+      );
+    });
   }
 
   testWidgets('a new blinkDuration applies to a running cursor', (
