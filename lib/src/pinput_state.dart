@@ -294,12 +294,13 @@ class _PinputState extends State<Pinput>
   }
 
   void _onChanged(String pin) {
-    // The form field calls onChanged itself, once its error is gone.
-    if (_isFormReset) return;
+    final restoringValue = _formRestoringValue;
+    // The form field reports this value itself, once its error is gone.
+    if (pin == restoringValue) return;
     widget.onChanged?.call(pin);
     // onChanged can set another text, which has already been reported.
     if (!mounted || pin != this.pin) return;
-    if (_completed) {
+    if (_completed && restoringValue == null) {
       // While the user edits a pin in the middle, the PIN is only "completed"
       // once the cursor reaches the end, so auto-submitting apps never receive
       // a half-edited code.
@@ -309,13 +310,10 @@ class _PinputState extends State<Pinput>
     }
   }
 
-  /// Whether the text changes because a [PinputFormField] restores its initial
-  /// value, which must not submit the PIN again.
-  bool get _isFormReset =>
-      context
-          .findAncestorStateOfType<_PinputFormFieldState>()
-          ?._isRestoringInitialValue ??
-      false;
+  /// The initial value that a [PinputFormField] is restoring, or null. A reset
+  /// must not submit the PIN again.
+  String? get _formRestoringValue =>
+      context.findAncestorStateOfType<_PinputFormFieldState>()?._restoringValue;
 
   void _maybeCloseKeyboard() {
     if (widget.closeKeyboardWhenCompleted && selectedIndex == widget.length) {

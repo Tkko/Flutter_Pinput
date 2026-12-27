@@ -178,8 +178,8 @@ class _PinputFormFieldState extends FormFieldState<String> {
   RestorableTextEditingController? _controller;
   late final String _initialValue;
 
-  /// Whether [reset] is writing the initial value to the controller.
-  bool _isRestoringInitialValue = false;
+  /// The initial value while [reset] writes it to the controller, else null.
+  String? _restoringValue;
 
   /// Whether the next [setState] is the one of [FormFieldState.reset].
   bool _isResettingValue = false;
@@ -246,6 +246,12 @@ class _PinputFormFieldState extends FormFieldState<String> {
 
   @override
   void didChange(String? value) {
+    final isEdit = value != this.value && (value ?? '').isNotEmpty;
+    if (isEdit && _clearsErrorOnEdit) {
+      // Set first, so Form.onChanged sees the new value.
+      setValue(value);
+      clearError();
+    }
     super.didChange(value);
     if (_effectiveController.text != (value ?? '')) {
       _effectiveController.value = _valueOf(value ?? '');
@@ -258,11 +264,11 @@ class _PinputFormFieldState extends FormFieldState<String> {
     final initialValue = _cut(_initialValue);
     final changesPins = _effectiveController.text != initialValue;
     setValue(initialValue);
-    _isRestoringInitialValue = true;
+    _restoringValue = initialValue;
     try {
       _effectiveController.value = _valueOf(initialValue);
     } finally {
-      _isRestoringInitialValue = false;
+      _restoringValue = null;
     }
     _isResettingValue = true;
     super.reset();
@@ -290,11 +296,6 @@ class _PinputFormFieldState extends FormFieldState<String> {
     final text = _effectiveController.text;
     // Pinput cuts longer text right after this, which runs the listener again.
     if (text == value || _cut(text) != text) return;
-    if (text.isNotEmpty && _clearsErrorOnEdit) {
-      // Set first, so Form.onChanged sees the new value.
-      setValue(text);
-      clearError();
-    }
     didChange(text);
   }
 

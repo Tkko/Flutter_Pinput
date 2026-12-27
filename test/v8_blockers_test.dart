@@ -275,6 +275,44 @@ void main() {
       expect(changes, hasLength(1));
     });
 
+    testWidgets('didChange clears the error of the old PIN', (tester) async {
+      final field = GlobalKey<FormFieldState<String>>();
+      await tester.pumpApp(
+        PinputFormField(key: field, length: 4, validator: (_) => 'Wrong'),
+      );
+      field.currentState!.didChange('1111');
+      expect(field.currentState!.hasError, isTrue);
+      field.currentState!.didChange('1111');
+      expect(field.currentState!.hasError, isTrue);
+      field.currentState!.didChange('12');
+      expect(field.currentState!.hasError, isFalse);
+      expect(field.currentState!.value, '12');
+    });
+
+    testWidgets('a controller listener edit during reset is reported', (
+      tester,
+    ) async {
+      final controller = newController();
+      final field = GlobalKey<FormFieldState<String>>();
+      final changes = <String>[];
+      await tester.pumpApp(
+        PinputFormField(
+          key: field,
+          length: 4,
+          controller: controller,
+          onChanged: changes.add,
+        ),
+      );
+      controller.setText('12');
+      controller.addListener(() {
+        if (controller.text.isEmpty) controller.setText('9');
+      });
+      changes.clear();
+      field.currentState!.reset();
+      expect(field.currentState!.value, '9');
+      expect(changes, ['9']);
+    });
+
     testWidgets('an edit in onReset is reported once', (tester) async {
       final controller = newController('12');
       final field = GlobalKey<FormFieldState<String>>();
