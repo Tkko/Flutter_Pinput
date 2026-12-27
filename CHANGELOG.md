@@ -1,4 +1,4 @@
-#### 8.0.0-beta.5 · 27/12/2026
+#### 8.0.0 · 27/12/2026
 
 See the [migration guide](https://github.com/Tkko/Flutter_Pinput/blob/main/doc/migration/8.0.0.md)
 for before and after code. There is also a
