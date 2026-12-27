@@ -127,61 +127,50 @@ class _PinputExampleState extends State<PinputExample> {
           Directionality(
             // Specify direction if desired
             textDirection: TextDirection.ltr,
-            child: FormField<String>(
-              initialValue: pinController.text,
+            child: PinputFormField(
               validator: (value) => value == '2222' ? null : 'Pin is incorrect',
-              builder: (field) => Pinput(
-                length: 4,
-                validationState: field.errorText == null
-                    ? const PinValidationState.idle()
-                    : PinValidationState.invalid(field.errorText!),
-                controller: pinController,
-                focusNode: focusNode,
-                theme: PinThemes(
-                  fallback: defaultPinTheme,
-                  focused: defaultPinTheme.copyWith(
-                    decoration: defaultDecoration.copyWith(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: focusedBorderColor),
-                    ),
-                  ),
-                  filled: defaultPinTheme.copyWith(
-                    decoration: defaultDecoration.copyWith(
-                      color: fillColor,
-                      borderRadius: BorderRadius.circular(19),
-                      border: Border.all(color: focusedBorderColor),
-                    ),
-                  ),
-                  error: defaultPinTheme.copyWith(
-                    decoration: defaultDecoration.copyWith(
-                      border: Border.all(color: Colors.redAccent),
-                    ),
+              length: 4,
+              controller: pinController,
+              focusNode: focusNode,
+              theme: PinThemes(
+                fallback: defaultPinTheme,
+                focused: PinTheme(
+                  decoration: defaultDecoration.copyWith(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: focusedBorderColor),
                   ),
                 ),
-                layout: PinLayout(
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 8),
-                ),
-                hapticFeedback: HapticFeedbackType.lightImpact,
-                onCompleted: (pin) {
-                  debugPrint('onCompleted: $pin');
-                },
-                onChanged: (value) {
-                  field.didChange(value);
-                  debugPrint('onChanged: $value');
-                },
-                cursor: PinCursor.blinking(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 9),
-                        width: 22,
-                        height: 1,
-                        color: focusedBorderColor,
-                      ),
-                    ],
+                filled: PinTheme(
+                  decoration: defaultDecoration.copyWith(
+                    color: fillColor,
+                    borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: focusedBorderColor),
                   ),
+                ),
+                error: PinTheme(
+                  decoration: defaultDecoration.copyWith(
+                    border: Border.all(color: Colors.redAccent),
+                  ),
+                ),
+              ),
+              hapticFeedback: HapticFeedbackType.lightImpact,
+              onCompleted: (pin) {
+                debugPrint('onCompleted: $pin');
+              },
+              onChanged: (value) {
+                debugPrint('onChanged: $value');
+              },
+              cursor: PinCursor.blinking(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 9),
+                      width: 22,
+                      height: 1,
+                      color: focusedBorderColor,
+                    ),
+                  ],
                 ),
               ),
             ),

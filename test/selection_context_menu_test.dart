@@ -155,6 +155,59 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
   });
 
+  for (final mode in PinEditMode.values) {
+    testWidgets(
+      'Long pressing a focused pin keeps the cursor in $mode',
+      (tester) async {
+        clipboardText = '9';
+        final controller = TextEditingController(text: '1234');
+        final focusNode = FocusNode();
+        addTearDown(controller.dispose);
+        addTearDown(focusNode.dispose);
+        await tester.pumpApp(
+          Pinput(
+            length: 6,
+            controller: controller,
+            focusNode: focusNode,
+            editMode: mode,
+            cursor: const PinCursor.hidden(),
+          ),
+        );
+        // Not focused with a tap, so nothing created the selection overlay yet.
+        focusNode.requestFocus();
+        await tester.pump();
+        controller.selection = const TextSelection.collapsed(offset: 4);
+        await tester.pump();
+
+        for (final pin in [0, 2, 5]) {
+          final center = tester.getCenter(
+            find.byType(AnimatedContainer).at(pin),
+          );
+          final gesture = await tester.startGesture(center);
+          await tester.pump(const Duration(seconds: 1));
+          await gesture.moveBy(const Offset(-60, 0));
+          await tester.pump();
+          await gesture.up();
+          await tester.pumpAndSettle();
+          expect(
+            controller.selection,
+            const TextSelection.collapsed(offset: 4),
+            reason: 'pin $pin',
+          );
+          expect(find.text('Paste'), findsOneWidget);
+        }
+
+        await tester.tap(find.text('Paste'));
+        await tester.pumpAndSettle();
+        expect(controller.text, '12349');
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      }),
+    );
+  }
+
   testWidgets(
     'Cutting a backwards partial selection preserves unselected text',
     (tester) async {

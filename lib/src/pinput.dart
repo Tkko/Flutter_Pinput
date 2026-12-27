@@ -38,6 +38,8 @@ part 'utils/_pin_overwrite_text_input_formatter.dart';
 
 part 'widgets/_pin_item.dart';
 
+part 'widgets/pinput_form_field.dart';
+
 part 'utils/pinput_utils_mixin.dart';
 
 part 'widgets/_pinput_selection_gesture_detector_builder.dart';
@@ -63,7 +65,9 @@ class Pinput extends StatefulWidget {
   /// Creates a PinPut widget.
   ///
   /// Pass [itemBuilder] to take full control over the pin item widget; then
-  /// [theme] and [cursor] are not used.
+  /// [theme] must be null and [cursor] is not used.
+  ///
+  /// Use [PinputFormField] to validate with a [Form].
   const Pinput({
     this.length = _PinputConstants._defaultLength,
     this.theme,
@@ -83,7 +87,7 @@ class Pinput extends StatefulWidget {
     this.autofocus = false,
     this.obscuring,
     this.cursor = const PinCursor.blinking(),
-    this.editMode = PinEditMode.overwrite,
+    this.editMode = PinEditMode.clearFollowing,
     this.enableInteractiveSelection,
     this.hapticFeedback = HapticFeedbackType.disabled,
     this.closeKeyboardWhenCompleted = true,
@@ -99,13 +103,18 @@ class Pinput extends StatefulWidget {
     this.scrollPadding = const EdgeInsets.all(20),
     this.contextMenuBuilder = _defaultContextMenuBuilder,
     super.key,
-  }) : assert(length > 0);
+  }) : assert(length > 0),
+       assert(
+         itemBuilder == null || theme == null,
+         'theme is not used with itemBuilder, style the pins in the builder',
+       );
 
   /// Themes of the pin items per state, see [PinThemes].
   /// If null the closest [DefaultPinThemes] is used, then the built-in theme.
   final PinThemes? theme;
 
-  /// Builds every pin item. When set, [theme] and [cursor] are not used and the
+  /// Builds every pin item. When set, [theme] must be null, [cursor] and the
+  /// closest [DefaultPinThemes] are not used, and the
   /// builder is responsible for the content, including masking
   /// ([obscuring] only enables native text obscuring).
   final PinItemWidgetBuilder? itemBuilder;
@@ -180,10 +189,12 @@ class Pinput extends StatefulWidget {
 
   /// How editing previous pins behaves when tapping on a filled slot.
   ///
-  /// - [PinEditMode.overwrite] (default): Tapping a previous pin focuses that slot. Typing replaces
-  ///   the digit in-place and preserves following pins.
-  /// - [PinEditMode.clearFollowing]: Tapping a previous pin focuses that slot. Typing replaces
-  ///   the digit and clears all following pins (lazy clear on edit).
+  /// - [PinEditMode.clearFollowing] (default): Tapping a previous pin focuses that slot. Typing
+  ///   replaces the digit and clears all following pins (lazy clear on edit), so
+  ///   [onCompleted] is called again once the PIN is refilled.
+  /// - [PinEditMode.overwrite]: Tapping a previous pin focuses that slot. Typing replaces
+  ///   the digit in-place and preserves following pins. [onCompleted] is not
+  ///   called until the cursor reaches the end.
   /// - [PinEditMode.none]: Editing previous pins is disabled; cursor is locked to the end of the input (legacy behavior).
   /// The first filled slot is selected on tap to make native backspace possible
   /// at the start of the input. Other slots use a collapsed cursor.
@@ -232,7 +243,8 @@ class Pinput extends StatefulWidget {
 
   /// App-owned validation feedback. Defaults to [PinValidationState.idle].
   ///
-  /// Pinput does not execute validation or register a field with a [Form].
+  /// Pinput does not execute validation or register a field with a [Form], use
+  /// [PinputFormField] for that.
   /// Validate using [onChanged], [onCompleted], [onSubmitted], or an explicit
   /// submit action, then supply the result here. The app is responsible for
   /// clearing stale results on edits and ignoring outdated async responses.
@@ -414,7 +426,7 @@ class Pinput extends StatefulWidget {
       EnumProperty<PinEditMode>(
         'editMode',
         editMode,
-        defaultValue: PinEditMode.overwrite,
+        defaultValue: PinEditMode.clearFollowing,
       ),
     );
     properties.add(

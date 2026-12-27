@@ -28,11 +28,10 @@ extension PinputControllerExt on TextEditingController {
     moveCursorToEnd();
   }
 
-  /// Appends [pin] at the end of the value, up to [maxLength] pins in total.
-  void appendPin(String pin, int maxLength) {
-    final remaining = maxLength - pinLength;
-    if (remaining <= 0) return;
-    text = '$text${pin.characters.take(remaining).string}';
+  /// Appends [pin] at the end of the value. A [Pinput] using this controller
+  /// ignores what goes past [Pinput.length].
+  void appendPin(String pin) {
+    text = '$text$pin';
     moveCursorToEnd();
   }
 

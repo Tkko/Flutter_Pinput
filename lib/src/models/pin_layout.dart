@@ -7,9 +7,14 @@ class PinLayout {
   const PinLayout({
     this.mainAxisAlignment = MainAxisAlignment.center,
     this.crossAxisAlignment = CrossAxisAlignment.start,
+    this.spacing,
     this.separatorBuilder,
     this.textDirection,
-  });
+  }) : assert(spacing == null || spacing >= 0),
+       assert(
+         spacing == null || separatorBuilder == null,
+         'Use either spacing or separatorBuilder',
+       );
 
   /// Defines how the pins are placed inside the [Row].
   final MainAxisAlignment mainAxisAlignment;
@@ -17,7 +22,12 @@ class PinLayout {
   /// Defines how the pins and the error content are placed inside the [Column].
   final CrossAxisAlignment crossAxisAlignment;
 
-  /// Builds the separator between pins. If null, `SizedBox(width: 8)` is used.
+  /// Horizontal space between pins. Defaults to 8 when both this and
+  /// [separatorBuilder] are null. Only one of them can be set.
+  final double? spacing;
+
+  /// Builds the separator between pins, for example a dash in the middle of the
+  /// code. Use [spacing] when you only need a gap.
   final IndexedWidgetBuilder? separatorBuilder;
 
   /// Order of the pins. If null, uses the ambient [Directionality]. Set
@@ -26,7 +36,7 @@ class PinLayout {
 
   @override
   String toString() =>
-      'PinLayout(mainAxisAlignment: $mainAxisAlignment, crossAxisAlignment: $crossAxisAlignment, separatorBuilder: $separatorBuilder, textDirection: $textDirection)';
+      'PinLayout(mainAxisAlignment: $mainAxisAlignment, crossAxisAlignment: $crossAxisAlignment, spacing: $spacing, separatorBuilder: $separatorBuilder, textDirection: $textDirection)';
 
   @override
   bool operator ==(Object other) =>
@@ -34,6 +44,7 @@ class PinLayout {
       runtimeType == other.runtimeType &&
       mainAxisAlignment == other.mainAxisAlignment &&
       crossAxisAlignment == other.crossAxisAlignment &&
+      spacing == other.spacing &&
       separatorBuilder == other.separatorBuilder &&
       textDirection == other.textDirection;
 
@@ -42,6 +53,7 @@ class PinLayout {
     runtimeType,
     mainAxisAlignment,
     crossAxisAlignment,
+    spacing,
     separatorBuilder,
     textDirection,
   );

@@ -39,7 +39,7 @@
 ## Features
 
 - Animated decoration switching between pin states
-- App-controlled validation feedback, with [`Form` integration](#form-integration) through `FormField`
+- App-controlled validation feedback, with [`Form` integration](#form-integration) through `PinputFormField`
 - SMS autofill on [iOS and Android](#sms-autofill)
 - Standard, custom and animated cursor
 - Obscuring by character or widget
@@ -80,7 +80,7 @@ Use `inputMode` to change how it accepts input:
 
 ### Theming
 
-A pin has six states: `default`, `focused`, `filled`, `empty`, `disabled` and `error`. Each can have its own theme, and the pin animates between them automatically. Create a base `PinTheme`, then derive the others from it:
+A pin has five states: `focused`, `filled`, `empty`, `disabled` and `error`. Each can have its own theme, and the pin animates between them automatically. Set the base look as `fallback`; the other themes only need what differs, the rest comes from `fallback`:
 
 ```dart
 final defaultDecoration = BoxDecoration(
@@ -95,32 +95,26 @@ final defaultPinTheme = PinTheme(
   decoration: defaultDecoration,
 );
 
-final focusedPinTheme = defaultPinTheme.copyWith(
-  decoration: defaultDecoration.copyWith(
-    border: Border.all(color: const Color.fromRGBO(114, 178, 238, 1)),
-    borderRadius: BorderRadius.circular(8),
-  ),
-);
-
-final filledPinTheme = defaultPinTheme.copyWith(
-  decoration: defaultDecoration.copyWith(
-    color: const Color.fromRGBO(234, 239, 243, 1),
-  ),
-);
-
 return Pinput(
   theme: PinThemes(
     fallback: defaultPinTheme,
-    focused: focusedPinTheme,
-    filled: filledPinTheme,
+    focused: PinTheme(
+      decoration: defaultDecoration.copyWith(
+        border: Border.all(color: const Color.fromRGBO(114, 178, 238, 1)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+    ),
+    filled: PinTheme(
+      decoration: defaultDecoration.copyWith(
+        color: const Color.fromRGBO(234, 239, 243, 1),
+      ),
+    ),
   ),
-  validationState: const PinValidationState.idle(),
-  cursor: const PinCursor.blinking(),
   onCompleted: (pin) => print(pin),
 );
 ```
 
-To make every state look the same, pass `PinThemes.all(defaultPinTheme)`. Without a theme, the built-in look marks the focused, disabled and error states.
+To make every state look the same, pass `PinThemes.all(defaultPinTheme)`. Without a theme, the built-in look marks the focused, disabled and error states. With a `fallback`, a state without its own theme looks like the fallback, so set `error` if the pins should change on invalid input.
 
 | `PinTheme` property | Type / default |
 | :--- | :---: |
@@ -137,11 +131,27 @@ To make every state look the same, pass `PinThemes.all(defaultPinTheme)`. Withou
 
 `PinThemes` mirrors `WidgetStateProperty`: use `PinThemes(fallback:, focused:, …)`, `PinThemes.all`, or `PinThemes.resolveWith((item, validation) => ...)` to pick a theme per pin. `item` has the pin's `index`, `value`, `type` (`PinItemStateType`: `focused`, `filled`, `empty`, `disabled`, `error`), `isFilled`, `isFocused` and `showCursor`. `isFocused` stays accurate while `type` is `error`, and `showCursor` tells a full PIN's focused last pin from the cursor.
 
-- In the named form, a state you don't set uses `fallback`.
+- In the named form, the theme of the state is merged over `fallback`: text styles are merged, a decoration replaces the whole decoration.
 - Set `valid` or `validating` to style the pins while the app supplies `PinValidationState.valid()` or `.validating()`. Otherwise those states don't change the look.
 - Implement `PinThemes` to share a theme as your own type, or wrap part of your app in `DefaultPinThemes(themes: ..., child: ...)` to style every `Pinput` below it that has no `theme`.
-- A state theme is used exactly as written and is not merged with `fallback`, so derive it with `copyWith`.
-- `PinTheme<T>` and `PinThemes<T>` accept any `Decoration` (`BoxDecoration`, `ShapeDecoration`, …).
+- `PinThemes.all` and `resolveWith` use the theme exactly as written. Combine themes yourself with `base.merge(other)`.
+- `decoration` accepts any `Decoration`, and states can use different kinds. To change part of one, keep it in a variable as above, or build it in a function, since `ShapeDecoration` has no `copyWith`:
+
+  ```dart
+  ShapeDecoration squircle(Color color) => ShapeDecoration(
+    shape: ContinuousRectangleBorder(
+      side: BorderSide(color: color),
+      borderRadius: BorderRadius.circular(32),
+    ),
+  );
+
+  Pinput(
+    theme: PinThemes(
+      fallback: PinTheme(width: 56, height: 56, decoration: squircle(Colors.grey)),
+      focused: PinTheme(decoration: squircle(Colors.blue)),
+    ),
+  );
+  ```
 - `PinTheme.defaults` is the built-in theme to derive from.
 
 </details>
@@ -152,7 +162,7 @@ To make every state look the same, pass `PinThemes.all(defaultPinTheme)`. Withou
 final pinController = TextEditingController();
 
 pinController.setText('1222');       // set text programmatically
-pinController.appendPin('1', 4);     // append a typed character, useful for a custom keyboard
+pinController.appendPin('1');        // append a typed character, useful for a custom keyboard
 pinController.deleteLastPin();       // delete the last character
 // Text longer than Pinput.length is cut to that length, like typed text.
 
@@ -173,7 +183,7 @@ Don't call `setText`, `appendPin`, `deleteLastPin`, `requestFocus` or `unfocus` 
 ```dart
 Pinput(
   cursor: PinCursor.blinking(child: MyCursor()), // static() or hidden() are also available
-  obscuring: const PinObscuring.character('*'),  // null shows the original text
+  obscuring: const PinObscuring(character: '*'),  // null shows the original text
   animation: const PinAnimation.slide(
     beginOffset: Offset(0, 0.5),
     duration: Duration(milliseconds: 250),
@@ -186,15 +196,26 @@ Pinput(
 <details>
 <summary><b>Obscuring, layout and selection details</b></summary>
 
-- `PinObscuring.character()` uses a bullet by default. A character must be one UTF-16 code unit, matching Flutter's native requirement.
-- To keep a typed pin visible for a moment before masking, pass a duration: `PinObscuring.character('*', Duration(seconds: 1))` or `PinObscuring.widget(MyDot(), revealDuration: …)`.
+- `PinObscuring()` uses a bullet by default. A character must be one UTF-16 code unit, matching Flutter's native requirement.
+- To keep a typed pin visible for a moment before masking, pass a duration: `PinObscuring(revealDuration: Duration(seconds: 1))` or `PinObscuring.widget(MyDot(), revealDuration: …)`.
 - `PinObscuring.widget(MyDot())` supplies custom visible masking and uses a bullet for native obscuring. Masking widgets may be stateful: each slot creates its own `State`. Don't reuse a masking widget containing a shared `GlobalKey` across slots.
 - The original text remains available in the controller and callbacks.
 - With `itemBuilder`, `obscuring` only enables native masking. The builder must mask visible content itself.
+- `PinLayout(spacing: 12)` sets the gap between pins. Use `separatorBuilder` instead for a custom separator, such as a dash.
 - `PinLayout(textDirection: TextDirection.ltr)` keeps a numeric code left to right in an RTL app.
 - Set `enableInteractiveSelection: false` to disable interactive selection. Set `contextMenuBuilder: null` to hide the modern context menu while keeping selection enabled. Legacy custom `selectionControls` follow Flutter's legacy toolbar behavior. Use controls with `TextSelectionHandleControls` to customize handles with the modern menu API.
 
 </details>
+
+### Editing a pin
+
+Tapping a filled pin moves the cursor to it. `editMode` sets what happens next:
+
+| `PinEditMode` | Behavior |
+| :--- | :--- |
+| `clearFollowing` | Default; typing replaces the pin and clears the ones after it, so `onCompleted` fires again once the PIN is refilled |
+| `overwrite` | Typing replaces only that pin. `onCompleted` doesn't fire until the cursor reaches the end, so add a submit button |
+| `none` | The cursor stays at the end |
 
 ### Validation
 
@@ -231,61 +252,26 @@ Run synchronous or asynchronous validation in your app, using `onChanged`, `onCo
 
 ### Form integration
 
-Pinput does not register itself with `Form`. Wrap it in a `FormField<String>`:
+Use `PinputFormField`. It takes the same parameters as `Pinput`, plus the ones of `FormField`:
 
 ```dart
-FormField<String>(
-  initialValue: '',
-  validator: (pin) => pin == '2224' ? null : 'Pin is incorrect',
-  builder: (field) => Pinput(
-    onChanged: field.didChange,
-    validationState: field.errorText == null
-        ? const PinValidationState.idle()
-        : PinValidationState.invalid(field.errorText!),
+final formKey = GlobalKey<FormState>();
+
+Form(
+  key: formKey,
+  child: PinputFormField(
+    validator: (pin) => pin == '222222' ? null : 'Pin is incorrect',
+    onSaved: (pin) => code = pin,
   ),
 )
+
+formKey.currentState!.validate();
+formKey.currentState!.reset(); // also clears the pins
 ```
 
-Set `autovalidateMode` on the wrapper for automatic validation. `FormState.validate()` is synchronous, so it can't await server verification. An external async result must already be available if the wrapper uses it.
-
-<details>
-<summary><b>Using a text controller with FormField</b></summary>
-
-Synchronize the controller with the wrapper using a listener, including programmatic changes. In the owning `State`:
-
-```dart
-final pinController = TextEditingController();
-final pinFieldKey = GlobalKey<FormFieldState<String>>();
-
-@override
-void initState() {
-  super.initState();
-  pinController.addListener(() {
-    final field = pinFieldKey.currentState;
-    if (field != null && field.value != pinController.text) {
-      field.didChange(pinController.text);
-    }
-  });
-}
-
-// Inside the Form:
-FormField<String>(
-  key: pinFieldKey,
-  initialValue: '',
-  onReset: pinController.clear,
-  validator: (pin) => pin == '2224' ? null : 'Pin is incorrect',
-  builder: (field) => Pinput(
-    controller: pinController,
-    validationState: field.errorText == null
-        ? const PinValidationState.idle()
-        : PinValidationState.invalid(field.errorText!),
-  ),
-)
-```
-
-Dispose `pinController` in the owning `State`. For non-empty initial values, restore that same text in `onReset` rather than clearing it.
-
-</details>
+- `autovalidateMode` works as in `TextFormField`.
+- Pass a `controller` or an `initialValue`, not both. Changes to the controller update the form value, and a reset restores the initial value in both without calling `onCompleted`.
+- `validator` is synchronous. Show the result of a server check with `forceErrorText`.
 
 ## SMS autofill
 
@@ -304,7 +290,8 @@ Pinput(controller: pinController);
 
 await FirebaseAuth.instance.verifyPhoneNumber(
   verificationCompleted: (PhoneAuthCredential credential) {
-    pinController.setText(credential.smsCode);
+    final code = credential.smsCode;
+    if (code != null) pinController.setText(code);
   },
   verificationFailed: (FirebaseAuthException e) {},
   codeSent: (String verificationId, int? resendToken) {},
@@ -399,20 +386,19 @@ Set the controller's value in the `verificationCompleted` callback, see [SMS aut
 | `enabled: false` | `inputMode: PinInputMode.disabled` |
 | `readOnly: true` | `inputMode: PinInputMode.readOnly` |
 | `useNativeKeyboard: false` | `inputMode: PinInputMode.customKeyboard` |
-| `obscureText`, `obscuringCharacter`, `obscuringWidget` | `obscuring: PinObscuring.character('*')` or `PinObscuring.widget(widget)`; `null` for none |
+| `obscureText`, `obscuringCharacter`, `obscuringWidget` | `obscuring: PinObscuring(character: '*')` or `PinObscuring.widget(widget)`; `null` for none |
 | `toolbarEnabled: false` | `enableInteractiveSelection: false`, or `contextMenuBuilder: null` |
-| `mainAxisAlignment`, `crossAxisAlignment`, `separatorBuilder` | `layout: PinLayout(…)`; `separatorBuilder` now takes `(context, index)` |
+| `mainAxisAlignment`, `crossAxisAlignment`, `separatorBuilder` | `layout: PinLayout(…)`; `separatorBuilder` now takes `(context, index)`, and `spacing` sets a plain gap |
 | `errorBuilder: (message, pin)` | `errorBuilder: (context, message, pin)` |
-| `keyboardType`, `textCapitalization`, `textInputAction`, `keyboardAppearance`, `enableSuggestions`, `autofillHints` | `keyboard: PinKeyboard(…)` |
+| `keyboardType`, `textCapitalization`, `textInputAction`, `keyboardAppearance`, `enableSuggestions`, `autofillHints` | `keyboard: PinKeyboard(…)`; `keyboardType` is now `type` |
 | `Pinput.builder(builder:)` | `Pinput(itemBuilder:)` |
-| `pinEditMode` | `editMode` |
 | `PinItemStateType.submitted`, `.following`, `.initial` | `.filled`, `.empty`, and `PinThemes(fallback:)` |
-| `PinputValidationState` and subtypes | `PinValidationState` and subtypes |
 | `controller.length`, `.append(…)`, `.delete()` | `controller.pinLength`, `.appendPin(…)`, `.deleteLastPin()` |
-| `PinTheme.apply`, `copyDecorationWith`, `copyBorderWith` | Use `copyWith(decoration: …)` |
+| `PinTheme.apply` | `base.merge(other)`; the receiver is now the base |
+| `PinTheme.copyDecorationWith`, `copyBorderWith` | `PinTheme(decoration: decoration.copyWith(…))` |
 | `onClipboardFound`, `onAppPrivateCommand`, `enableIMEPersonalizedLearning` | Removed |
 | `smsRetriever`, `AndroidSmsAutofillMethod` | Removed, see [SMS autofill](#android) |
-| `validator`, `pinputAutovalidateMode`, `errorText`, `forceErrorState`, `showErrorWhenFocused` | Removed, see [Validation](#validation) |
+| `validator`, `pinputAutovalidateMode`, `errorText`, `forceErrorState`, `showErrorWhenFocused` | `PinputFormField`, or `validationState` on `Pinput`, see [Validation](#validation) |
 
 </details>
 
@@ -420,15 +406,16 @@ Set the controller's value in the `verificationCompleted` callback, see [SMS aut
 <summary><b>Behavior changes</b></summary>
 
 - **`length` defaults to 6**, not 4. Pass `length: 4` to keep four pins.
-- **Themes are not merged.** A state theme is used exactly as written, so derive it with `copyWith`. A state you leave out falls back to `fallback`, which defaults to `PinTheme.defaults`.
-- **The built-in look marks states.** Without a `theme`, focused, disabled and error pins look different. Set `fallback` or use `PinThemes.all` to keep one look.
-- **Validation is app-owned.** Pinput no longer runs validators or registers a `FormField`. Use `validationState`, see [Validation](#validation) and [Form integration](#form-integration).
+- **Pins are editable.** Tapping a filled pin moves the cursor to it, and typing clears the pins after it. Use `editMode: PinEditMode.none` for the old behavior.
+- **Themes are merged.** What a state theme leaves out comes from `fallback`. Themes derived with `copyWith` keep working.
+- **The built-in look marks states.** Without a `theme`, focused, disabled and error pins look different. Use `PinThemes.all` to keep one look.
+- **Validation is app-owned.** `Pinput` no longer runs validators. Use `PinputFormField` in a `Form`, or `validationState`, see [Validation](#validation) and [Form integration](#form-integration).
 - **SMS autofill on Android is app-owned.** Listen for the code in your `State` and call `controller.setText`, see [SMS autofill](#android). iOS autofill is unchanged.
 - **Over-long programmatic text is cut** to `length`, like typed text, and `onCompleted` fires.
 - **Screen readers** get the value once, from the input, instead of each pin.
 - **Reduced motion** is respected: animations take no time and the cursor doesn't blink when `MediaQuery.disableAnimations` is set.
 - **`disabled` never takes focus**, and `customKeyboard` is focusable but ignores pointer input.
-- **With `itemBuilder`,** `theme` and `cursor` are not used, and `obscuring` only enables native masking, so the builder masks visible content itself.
+- **With `itemBuilder`,** `theme` is not allowed and `cursor` is not used, and `obscuring` only enables native masking, so the builder masks visible content itself.
 - The default error message is announced as a live region. Add your own `Semantics(liveRegion: true)` to a custom `errorBuilder` if needed.
 
 </details>

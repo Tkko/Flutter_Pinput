@@ -51,7 +51,7 @@ class _FilledState extends State<Filled> {
         ),
         theme: PinThemes(
           fallback: defaultPinTheme,
-          focused: defaultPinTheme.copyWith(
+          focused: PinTheme(
             decoration: const BoxDecoration(
               color: Color.fromRGBO(124, 102, 152, 1),
             ),

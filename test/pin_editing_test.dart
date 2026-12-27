@@ -6,7 +6,7 @@ import 'package:pinput/pinput.dart';
 import 'helpers/helpers.dart';
 
 void main() {
-  group('PinEditMode.overwrite (default)', () {
+  group('PinEditMode.overwrite', () {
     testWidgets('Tapping a previous pin focuses that pin', (
       WidgetTester tester,
     ) async {
@@ -543,7 +543,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(controller.selection.baseOffset, equals(4));
-    });
+    }, variant: TargetPlatformVariant.all());
   });
 
   group('onCompleted only when the cursor is at the end', () {
@@ -556,6 +556,7 @@ void main() {
         String? changed;
         await tester.pumpApp(
           Pinput(
+            editMode: PinEditMode.overwrite,
             controller: controller,
             focusNode: focusNode,
             length: 4,
@@ -763,6 +764,35 @@ void main() {
     });
   });
 
+  testWidgets('Fixing a digit of a full PIN completes again by default', (
+    tester,
+  ) async {
+    final completed = <String>[];
+    await tester.pumpApp(
+      Pinput(
+        length: 4,
+        cursor: const PinCursor.hidden(),
+        closeKeyboardWhenCompleted: false,
+        onCompleted: completed.add,
+      ),
+    );
+    await tester.showKeyboard(find.byType(Pinput));
+    tester.testTextInput.enterText('1234');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+    for (final value in ['19', '193', '1934']) {
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: value == '19' ? '19234' : value,
+          selection: TextSelection.collapsed(offset: value.length),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(completed, ['1234', '1934']);
+  });
+
   group('PinEditMode.none', () {
     testWidgets('Tapping previous pin does not change selection to that pin', (
       WidgetTester tester,
@@ -789,7 +819,11 @@ void main() {
     ) async {
       final controller = TextEditingController(text: '1234');
       await tester.pumpApp(
-        Pinput(controller: controller, closeKeyboardWhenCompleted: false),
+        Pinput(
+          editMode: PinEditMode.overwrite,
+          controller: controller,
+          closeKeyboardWhenCompleted: false,
+        ),
       );
       await tester.tap(find.byType(AnimatedContainer).first);
       await tester.pump();
@@ -806,6 +840,7 @@ void main() {
       final controller = TextEditingController(text: '1234');
       await tester.pumpApp(
         Pinput(
+          editMode: PinEditMode.overwrite,
           controller: controller,
           closeKeyboardWhenCompleted: false,
           cursor: const PinCursor.static(
@@ -882,6 +917,7 @@ void main() {
         var completed = 0;
         await tester.pumpApp(
           Pinput(
+            editMode: PinEditMode.overwrite,
             controller: controller,
             length: 4,
             closeKeyboardWhenCompleted: false,
@@ -927,6 +963,7 @@ void main() {
         final controller = TextEditingController(text: '1234');
         await tester.pumpApp(
           Pinput(
+            editMode: PinEditMode.overwrite,
             controller: controller,
             length: 4,
             closeKeyboardWhenCompleted: false,
