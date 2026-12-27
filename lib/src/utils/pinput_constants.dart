@@ -13,7 +13,7 @@ class _PinputConstants {
   /// The default value [Pinput.length]
   static const _defaultLength = 6;
 
-  /// The default value [PinLayout.spacing]
+  /// The default value [PinLayout.spacing] and [PinLayout.rowSpacing]
   static const _defaultSpacing = 8.0;
 
   static const _transparent = Color(0x00000000);

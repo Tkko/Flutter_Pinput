@@ -207,10 +207,31 @@ Pinput(
 - The original text remains available in the controller and callbacks.
 - With `itemBuilder`, `obscuring` only enables native masking. The builder must mask visible content itself.
 - `PinLayout(spacing: 12)` sets the gap between pins. Use `separatorBuilder` instead for a custom separator, such as a dash.
+- `PinLayout(pinsPerRow: 4)` splits a long code, such as a 16-character gift card, into rows. `rowSpacing` sets the gap between them, and the separator between two rows is left out. Choose a number that divides `length` evenly, so the pins of every row have the same size. See [Long codes](#long-codes).
 - `PinLayout(textDirection: TextDirection.ltr)` keeps a numeric code left to right in an RTL app.
 - Set `enableInteractiveSelection: false` to disable interactive selection. Set `contextMenuBuilder: null` to hide the modern context menu while keeping selection enabled.
 
 </details>
+
+### Long codes
+
+Split a long code, such as a gift card, into rows:
+
+```dart
+Pinput(
+  length: 16,
+  layout: const PinLayout(pinsPerRow: 4, rowSpacing: 12),
+  keyboard: const PinKeyboard(
+    type: TextInputType.text,
+    textCapitalization: TextCapitalization.characters,
+    autofillHints: null, // not an SMS code
+  ),
+  // Only the number keyboard removes dashes by default.
+  inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]'))],
+)
+```
+
+Without `inputFormatters`, the dashes of a pasted `ABCD-EFGH-IJKL-MNOP` would take up pins and cut off the end of the code.
 
 ### Editing a pin
 

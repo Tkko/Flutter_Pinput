@@ -22,6 +22,8 @@ class _PinputState extends State<Pinput>
   @override
   String? get restorationId => widget.restorationId;
 
+  final GlobalKey _rowsKey = GlobalKey();
+
   late TextEditingValue _recentControllerValue;
   late final _PinputSelectionGestureDetectorBuilder _gestureDetectorBuilder;
   RestorableTextEditingController? _controller;
@@ -523,7 +525,7 @@ class _PinputState extends State<Pinput>
                 alignment: Alignment.topCenter,
                 children: [
                   // the editable need to be the full size, otherwise the focus is not correct when getting the render box from the focus
-                  Positioned.fill(child: _buildEditable()),
+                  Positioned.fill(child: _withRowSupport(_buildEditable())),
                   _buildFields(),
                 ],
               ),
@@ -608,6 +610,67 @@ class _PinputState extends State<Pinput>
         ),
       ),
     );
+  }
+
+  Widget _withRowSupport(Widget editable) {
+    return _ActiveRowRevealer(
+      activeRow: _findActiveRow,
+      scrollPadding: widget.scrollPadding,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _handleRowKeyEvent,
+        child: editable,
+      ),
+    );
+  }
+
+  int get _pinsPerRow =>
+      effectivePinsPerRow(widget.layout.pinsPerRow, widget.length);
+
+  bool get _isComposing {
+    final composing = _effectiveController.value.composing;
+    return composing.isValid && !composing.isCollapsed;
+  }
+
+  RenderBox? _findActiveRow() {
+    final rows = _rowsKey.currentContext?.findRenderObject();
+    if (rows is! RenderFlex) return null;
+    final activePin = selectedIndex.clamp(0, widget.length - 1);
+    return rows.getChildrenAsList()[activePin ~/ _pinsPerRow];
+  }
+
+  /// Moves the cursor between rows. The hidden text has a single line, where the
+  /// up and down arrow keys would jump to the start and the end.
+  KeyEventResult _handleRowKeyEvent(FocusNode node, KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    final down = const SingleActivator(
+      LogicalKeyboardKey.arrowDown,
+    ).accepts(event, keyboard);
+    final up = const SingleActivator(
+      LogicalKeyboardKey.arrowUp,
+    ).accepts(event, keyboard);
+    if (!up && !down ||
+        _pinsPerRow >= widget.length ||
+        widget.editMode == PinEditMode.none ||
+        _isEffectivelyReadOnly ||
+        // The keys choose a suggestion while an input method is composing.
+        _isComposing) {
+      return KeyEventResult.ignored;
+    }
+    final target = pinInAdjacentRow(
+      index: selectedIndex.clamp(0, widget.length - 1),
+      length: widget.length,
+      pinsPerRow: _pinsPerRow,
+      down: down,
+    );
+    if (target != null) {
+      _editableText?.hideToolbar();
+      _moveCursorToPin(target);
+      _editableText?.bringIntoView(_effectiveController.selection.extent);
+    }
+    return KeyEventResult.handled;
   }
 
   /// With autocorrect off, iOS stops inserting the SMS code after the user typed
@@ -784,6 +847,9 @@ class _PinputState extends State<Pinput>
       return _SeparatedRaw(
         separatorBuilder: widget.layout.separatorBuilder,
         spacing: widget.layout.spacing,
+        pinsPerRow: _pinsPerRow,
+        rowsKey: _rowsKey,
+        rowSpacing: widget.layout.rowSpacing,
         mainAxisAlignment: widget.layout.mainAxisAlignment,
         textDirection: widget.layout.textDirection,
         children: Iterable<int>.generate(widget.length).map<Widget>((index) {

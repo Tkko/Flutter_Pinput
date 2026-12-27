@@ -5,18 +5,41 @@ class _SeparatedRaw extends StatelessWidget {
   final MainAxisAlignment mainAxisAlignment;
   final IndexedWidgetBuilder? separatorBuilder;
   final double? spacing;
+  final int pinsPerRow;
+
+  /// Key of the [Column] that holds the rows, when there is more than one.
+  final Key rowsKey;
+  final double? rowSpacing;
   final TextDirection? textDirection;
 
   const _SeparatedRaw({
     required this.children,
     required this.mainAxisAlignment,
+    required this.pinsPerRow,
+    required this.rowsKey,
     this.separatorBuilder,
     this.spacing,
+    this.rowSpacing,
     this.textDirection,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (pinsPerRow >= children.length) {
+      return _row(context, 0, children.length);
+    }
+    return Column(
+      key: rowsKey,
+      mainAxisSize: MainAxisSize.min,
+      spacing: rowSpacing ?? _PinputConstants._defaultSpacing,
+      children: [
+        for (var start = 0; start < children.length; start += pinsPerRow)
+          _row(context, start, min(start + pinsPerRow, children.length)),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, int start, int end) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: mainAxisAlignment,
@@ -25,8 +48,8 @@ class _SeparatedRaw extends StatelessWidget {
           ? MainAxisSize.min
           : MainAxisSize.max,
       children: [
-        for (var index = 0; index < children.length; index++) ...[
-          if (index > 0) _separator(context, index - 1),
+        for (var index = start; index < end; index++) ...[
+          if (index > start) _separator(context, index - 1),
           children[index],
         ],
       ],
@@ -36,6 +59,71 @@ class _SeparatedRaw extends StatelessWidget {
   Widget _separator(BuildContext context, int index) =>
       separatorBuilder?.call(context, index) ??
       SizedBox(width: spacing ?? _PinputConstants._defaultSpacing);
+}
+
+/// Scrolls to the row of the active pin when the [EditableText] below it asks to
+/// show its caret. The hidden text has a single line, so its caret is always at
+/// the top of the field, whichever row the user types in.
+class _ActiveRowRevealer extends SingleChildRenderObjectWidget {
+  const _ActiveRowRevealer({
+    required this.activeRow,
+    required this.scrollPadding,
+    required super.child,
+  });
+
+  /// Returns null when all pins are in one row.
+  final ValueGetter<RenderBox?> activeRow;
+  final EdgeInsets scrollPadding;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderActiveRowRevealer(activeRow, scrollPadding);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderActiveRowRevealer renderObject,
+  ) {
+    renderObject
+      ..activeRow = activeRow
+      ..scrollPadding = scrollPadding;
+  }
+}
+
+class _RenderActiveRowRevealer extends RenderProxyBox {
+  _RenderActiveRowRevealer(this.activeRow, this.scrollPadding);
+
+  ValueGetter<RenderBox?> activeRow;
+  EdgeInsets scrollPadding;
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    // Without a rect the whole field is requested, for example by a screen
+    // reader.
+    final row = rect == null ? null : activeRow();
+    if (row == null) {
+      return super.showOnScreen(
+        descendant: descendant,
+        rect: rect,
+        duration: duration,
+        curve: curve,
+      );
+    }
+    final rowRect = MatrixUtils.transformRect(
+      row.getTransformTo(this),
+      Offset.zero & row.size,
+    );
+    super.showOnScreen(
+      rect: scrollPadding.inflateRect(rowRect),
+      duration: duration,
+      curve: curve,
+    );
+  }
 }
 
 class _PinputCursor extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:pinput_example/demo/pages/all_pinputs_page.dart';
 import 'package:pinput_example/demo/pages/otp_page.dart';
 import 'package:pinput_example/demo/pinput_templates/filled.dart';
 import 'package:pinput_example/demo/pinput_templates/filled_rounded.dart';
+import 'package:pinput_example/demo/pinput_templates/multi_row.dart';
 import 'package:pinput_example/demo/pinput_templates/only_bottom_cursor.dart';
 import 'package:pinput_example/demo/pinput_templates/rounded_with_cursor.dart';
 import 'package:pinput_example/demo/pinput_templates/rounded_with_shadow.dart';
@@ -45,6 +46,10 @@ class GalleryPageState extends State<GalleryPage>
       const Color.fromRGBO(228, 217, 236, 1),
       const Color.fromRGBO(255, 255, 255, 1),
     ],
+    [
+      const Color.fromRGBO(255, 255, 255, 1),
+      const Color.fromRGBO(255, 255, 255, 1),
+    ],
   ];
 
   final List<Widget> pinPuts = [];
@@ -58,6 +63,7 @@ class GalleryPageState extends State<GalleryPage>
       OtpPage(OnlyBottomCursor()),
       OtpPage(FilledRoundedPinPut()),
       OtpPage(Filled()),
+      OtpPage(MultiRow()),
     ];
     pinPuts.addAll([
       AllPinputs(otpPages.map((e) => e.pinPut).toList(), backgroundColors),

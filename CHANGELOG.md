@@ -26,6 +26,8 @@ for before and after code. There is also a
   `inputFormatters`, whitespace and dashes are removed.
 - Added `revealDuration` to `PinObscuring`, which shows a typed pin for a moment before
   masking it ([#68](https://github.com/Tkko/Flutter_Pinput/issues/68)).
+- Added `pinsPerRow` and `rowSpacing` to `PinLayout`, to split a long code into rows
+  ([#173](https://github.com/Tkko/Flutter_Pinput/issues/173)).
 - Added `spacing` and `textDirection` to `PinLayout`
   ([#209](https://github.com/Tkko/Flutter_Pinput/issues/209)).
 - Added `PinAnimation.custom`, `PinCursor.blinking(blinkDuration:)`,
