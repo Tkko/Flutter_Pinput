@@ -3,14 +3,15 @@ part of '../pinput.dart';
 /// Masks filled pins and enables native text obscuring.
 @immutable
 class PinObscuring {
-  /// Masks pins with one UTF-16 code unit, as required by [EditableText].
+  /// Masks pins with [character], a bullet by default. It must be one UTF-16
+  /// code unit, as required by [EditableText].
   ///
   /// With a [revealDuration] the pin the user just typed stays visible for that
   /// long before it is masked.
-  const PinObscuring.character([
+  const PinObscuring({
     String character = '•',
     this.revealDuration = Duration.zero,
-  ]) : assert(character.length == 1),
+  }) : assert(character.length == 1),
        _character = character,
        _widget = null;
 
@@ -38,7 +39,7 @@ class PinObscuring {
     if (_widget != null) {
       return 'PinObscuring.widget($_widget, revealDuration: $revealDuration)';
     }
-    return 'PinObscuring.character($_character, revealDuration: $revealDuration)';
+    return 'PinObscuring(character: $_character, revealDuration: $revealDuration)';
   }
 
   @override

@@ -31,6 +31,11 @@ class _FilledRoundedPinPutState extends State<FilledRoundedPinPut> {
     const borderColor = Color.fromRGBO(114, 178, 238, 1);
     const errorColor = Color.fromRGBO(255, 234, 238, 1);
     const fillColor = Color.fromRGBO(222, 231, 240, .57);
+    final defaultDecoration = BoxDecoration(
+      color: fillColor,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.transparent),
+    );
     final defaultPinTheme = PinTheme(
       width: 56,
       height: 60,
@@ -38,11 +43,7 @@ class _FilledRoundedPinPutState extends State<FilledRoundedPinPut> {
         fontSize: 22,
         color: const Color.fromRGBO(30, 60, 87, 1),
       ),
-      decoration: BoxDecoration(
-        color: fillColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.transparent),
-      ),
+      decoration: defaultDecoration,
     );
 
     return SizedBox(
@@ -53,14 +54,14 @@ class _FilledRoundedPinPutState extends State<FilledRoundedPinPut> {
         focusNode: focusNode,
         theme: PinThemes(
           fallback: defaultPinTheme,
-          focused: defaultPinTheme.copyWith(
+          focused: PinTheme(
             height: 68,
             width: 64,
-            decoration: (defaultPinTheme.decoration as BoxDecoration).copyWith(
+            decoration: defaultDecoration.copyWith(
               border: Border.all(color: borderColor),
             ),
           ),
-          error: defaultPinTheme.copyWith(
+          error: PinTheme(
             decoration: BoxDecoration(
               color: errorColor,
               borderRadius: BorderRadius.circular(8),

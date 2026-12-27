@@ -115,6 +115,9 @@ enum PinEditMode {
   none,
 
   /// Tapping a previous pin focuses that slot. Typing replaces that digit in-place and preserves following pins.
+  ///
+  /// [Pinput.onCompleted] is not called for a fix in the middle of a full PIN, so
+  /// give the user another way to submit, such as a button.
   overwrite,
 
   /// Tapping a previous pin focuses that slot. Typing replaces that digit and clears following pins.

@@ -395,6 +395,7 @@ void main() {
         final controller = TextEditingController(text: '1234');
         await tester.pumpApp(
           Pinput(
+            editMode: PinEditMode.overwrite,
             controller: controller,
             contextMenuBuilder: menu,
             closeKeyboardWhenCompleted: false,
@@ -470,6 +471,22 @@ void main() {
       await tapField(tester);
       expect(find.byKey(menuKey), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
+
+  testWidgets('hidden input keeps a 16px font at any text scale', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      const MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(0.5)),
+        child: Pinput(),
+      ),
+    );
+
+    // Mobile Safari zooms the page on focus when the font is below 16px.
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.style.fontSize, 16);
+    expect(editable.textScaler, TextScaler.noScaling);
   });
 
   group('floating cursor (iOS keyboard cursor drag)', () {

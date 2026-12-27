@@ -36,7 +36,7 @@ class AlienKeyboard extends StatelessWidget {
                     child: CircularButton(
                       text: '$index',
                       size: buttonSize,
-                      onTap: () => controller.appendPin('$index', 4),
+                      onTap: () => controller.appendPin('$index'),
                     ),
                   );
                 }),
@@ -51,7 +51,7 @@ class AlienKeyboard extends StatelessWidget {
                     child: CircularButton(
                       text: '$index',
                       size: buttonSize,
-                      onTap: () => controller.appendPin('$index', 4),
+                      onTap: () => controller.appendPin('$index'),
                     ),
                   );
                 }),
@@ -65,7 +65,7 @@ class AlienKeyboard extends StatelessWidget {
                       CircularButton(
                         text: '0',
                         size: buttonSize,
-                        onTap: () => controller.appendPin('0', 4),
+                        onTap: () => controller.appendPin('0'),
                       ),
                       const SizedBox(width: 4),
                       CircularButton(

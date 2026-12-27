@@ -294,7 +294,7 @@ class _PinputState extends State<Pinput>
 
   void _onChanged(String pin) {
     widget.onChanged?.call(pin);
-    if (_completed) {
+    if (_completed && !_isFormReset) {
       // While the user edits a pin in the middle, the PIN is only "completed"
       // once the cursor reaches the end, so auto-submitting apps never receive
       // a half-edited code.
@@ -303,6 +303,14 @@ class _PinputState extends State<Pinput>
       if (cursorAtEnd) _maybeCloseKeyboard();
     }
   }
+
+  /// Whether the text changes because a [PinputFormField] restores its initial
+  /// value, which must not submit the PIN again.
+  bool get _isFormReset =>
+      context
+          .findAncestorStateOfType<_PinputFormFieldState>()
+          ?._isRestoringInitialValue ??
+      false;
 
   void _maybeCloseKeyboard() {
     if (widget.closeKeyboardWhenCompleted && selectedIndex == widget.length) {
@@ -541,12 +549,14 @@ class _PinputState extends State<Pinput>
           key: editableTextKey,
           maxLines: 1,
           style: _PinputConstants._hiddenTextStyle,
+          // Nobody sees this text, and scaling it would shift long presses.
+          textScaler: TextScaler.noScaling,
           onChanged: (value) {
             _maybeUseHaptic(widget.hapticFeedback);
           },
           expands: false,
           showCursor: false,
-          autocorrect: false,
+          autocorrect: _autocorrect,
           autofillClient: this,
           showSelectionHandles: false,
           rendererIgnoresPointer: true,
@@ -555,7 +565,7 @@ class _PinputState extends State<Pinput>
           textInputAction: widget.keyboard.textInputAction,
           textCapitalization: widget.keyboard.textCapitalization,
           selectionColor: _PinputConstants._transparent,
-          keyboardType: widget.keyboard.keyboardType,
+          keyboardType: widget.keyboard.type,
           obscureText: widget.obscuring != null,
           onSubmitted: widget.onSubmitted,
           onTapOutside: widget.onTapOutside,
@@ -590,6 +600,15 @@ class _PinputState extends State<Pinput>
         ),
       ),
     );
+  }
+
+  /// With autocorrect off, iOS stops inserting the SMS code after the user typed
+  /// and deleted a digit. Numeric keyboards never correct text, so it is only
+  /// turned off for keyboards that could change a typed code.
+  bool get _autocorrect {
+    final type = widget.keyboard.type.index;
+    return type == TextInputType.number.index ||
+        type == TextInputType.phone.index;
   }
 
   MouseCursor get _effectiveMouseCursor {
@@ -752,6 +771,7 @@ class _PinputState extends State<Pinput>
     Widget onlyFields() {
       return _SeparatedRaw(
         separatorBuilder: widget.layout.separatorBuilder,
+        spacing: widget.layout.spacing,
         mainAxisAlignment: widget.layout.mainAxisAlignment,
         textDirection: widget.layout.textDirection,
         children: Iterable<int>.generate(widget.length).map<Widget>((index) {
@@ -773,19 +793,24 @@ class _PinputState extends State<Pinput>
           _effectiveController,
         ]),
         builder: (BuildContext context, Widget? child) {
+          final content = Column(
+            crossAxisAlignment: widget.layout.crossAxisAlignment,
+            // The value is exposed by the EditableText. Without this the
+            // pin content is announced a second time.
+            children: [
+              ExcludeSemantics(child: onlyFields()),
+              _buildError(),
+            ],
+          );
+          final duration = _animationDuration(context);
+          // AnimatedSize marks itself dirty during layout when its animation
+          // completes immediately, which throws.
+          if (duration == Duration.zero) return content;
           return AnimatedSize(
-            duration: _animationDuration(context),
+            duration: duration,
             curve: widget.animation.curve,
             alignment: Alignment.topCenter,
-            child: Column(
-              crossAxisAlignment: widget.layout.crossAxisAlignment,
-              // The value is exposed by the EditableText. Without this the
-              // pin content is announced a second time.
-              children: [
-                ExcludeSemantics(child: onlyFields()),
-                _buildError(),
-              ],
-            ),
+            child: content,
           );
         },
       ),

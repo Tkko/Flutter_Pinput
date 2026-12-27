@@ -57,7 +57,7 @@ class _RoundedWithShadowState extends State<RoundedWithShadow> {
       focusNode: focusNode,
       theme: PinThemes(
         fallback: defaultPinTheme,
-        focused: defaultPinTheme.copyWith(
+        focused: PinTheme(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
@@ -71,9 +71,7 @@ class _RoundedWithShadowState extends State<RoundedWithShadow> {
           ),
         ),
       ),
-      layout: PinLayout(
-        separatorBuilder: (context, index) => const SizedBox(width: 16),
-      ),
+      layout: const PinLayout(spacing: 16),
       cursor: PinCursor.blinking(child: cursor),
     );
   }

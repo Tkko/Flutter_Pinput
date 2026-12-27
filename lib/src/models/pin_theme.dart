@@ -2,12 +2,12 @@ part of '../pinput.dart';
 
 /// Resolves the [PinTheme] of a pin item from the item (its index, value and
 /// state) and the app-supplied validation state.
-typedef PinThemeResolver<T extends Decoration> =
-    PinTheme<T> Function(PinItemState item, PinValidationState validation);
+typedef PinThemeResolver =
+    PinTheme Function(PinItemState item, PinValidationState validation);
 
 /// Theme of the individual pin items for each [PinItemStateType].
 @immutable
-class PinTheme<T extends Decoration> {
+class PinTheme {
   /// width of each [Pinput] field
   final double? width;
 
@@ -49,7 +49,7 @@ class PinTheme<T extends Decoration> {
   ///  this.backgroundBlendMode,
   ///  this.shape = BoxShape.rectangle,
   ///  ```
-  final T? decoration;
+  final Decoration? decoration;
 
   /// Widget displayed in an empty pin that does not show the cursor.
   final Widget? placeholder;
@@ -101,27 +101,16 @@ class PinTheme<T extends Decoration> {
   });
 
   /// Linearly interpolates between two themes. [placeholder] is not
-  /// interpolated; it switches at the midpoint. If the decoration's
-  /// interpolation returns a value outside [T], the decoration switches
-  /// between the endpoints at the midpoint.
-  static PinTheme<T>? lerp<T extends Decoration>(
-    PinTheme<T>? a,
-    PinTheme<T>? b,
-    double t,
-  ) {
+  /// interpolated; it switches at the midpoint.
+  static PinTheme? lerp(PinTheme? a, PinTheme? b, double t) {
     if (identical(a, b)) return a;
-    final decoration = Decoration.lerp(a?.decoration, b?.decoration, t);
-    return PinTheme<T>(
+    return PinTheme(
       width: lerpDouble(a?.width, b?.width, t),
       height: lerpDouble(a?.height, b?.height, t),
       margin: EdgeInsetsGeometry.lerp(a?.margin, b?.margin, t),
       padding: EdgeInsetsGeometry.lerp(a?.padding, b?.padding, t),
       textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
-      decoration: decoration is T
-          ? decoration
-          : t < 0.5
-          ? a?.decoration
-          : b?.decoration,
+      decoration: Decoration.lerp(a?.decoration, b?.decoration, t),
       constraints: BoxConstraints.lerp(a?.constraints, b?.constraints, t),
       placeholder: t < 0.5 ? a?.placeholder : b?.placeholder,
       alignment: AlignmentGeometry.lerp(a?.alignment, b?.alignment, t),
@@ -129,18 +118,18 @@ class PinTheme<T extends Decoration> {
   }
 
   /// Create a new [PinTheme] from the current instance
-  PinTheme<T> copyWith({
+  PinTheme copyWith({
     double? width,
     double? height,
     TextStyle? textStyle,
     BoxConstraints? constraints,
-    T? decoration,
+    Decoration? decoration,
     EdgeInsetsGeometry? padding,
     EdgeInsetsGeometry? margin,
     Widget? placeholder,
     AlignmentGeometry? alignment,
   }) {
-    return PinTheme<T>(
+    return PinTheme(
       width: width ?? this.width,
       height: height ?? this.height,
       textStyle: textStyle ?? this.textStyle,
@@ -150,6 +139,24 @@ class PinTheme<T extends Decoration> {
       margin: margin ?? this.margin,
       placeholder: placeholder ?? this.placeholder,
       alignment: alignment ?? this.alignment,
+    );
+  }
+
+  /// Returns this theme with the non-null properties of [other] on top, like
+  /// [TextStyle.merge]. Text styles are merged as well, a decoration replaces
+  /// the whole decoration.
+  PinTheme merge(PinTheme? other) {
+    if (other == null) return this;
+    return copyWith(
+      width: other.width,
+      height: other.height,
+      textStyle: textStyle?.merge(other.textStyle) ?? other.textStyle,
+      constraints: other.constraints,
+      decoration: other.decoration,
+      padding: other.padding,
+      margin: other.margin,
+      placeholder: other.placeholder,
+      alignment: other.alignment,
     );
   }
 
@@ -217,7 +224,10 @@ class DefaultPinThemes extends InheritedWidget {
 /// Mirrors [WidgetStateProperty]:
 /// ```dart
 /// Pinput(
-///   theme: PinThemes(fallback: base, focused: focused, error: error),
+///   theme: PinThemes(
+///     fallback: base,
+///     focused: PinTheme(decoration: focusedDecoration),
+///   ),
 /// )
 ///
 /// Pinput(
@@ -234,69 +244,72 @@ class DefaultPinThemes extends InheritedWidget {
 /// Implement this class to share a theme as your own type; only [resolve] is
 /// required.
 // ignore: one_member_abstracts
-abstract class PinThemes<T extends Decoration> {
+abstract class PinThemes {
   /// Abstract const constructor for subclasses.
   const PinThemes._();
 
-  /// Uses the theme for each state, falling back to [fallback] for states you
-  /// leave out. Without a [fallback] the built-in look is used, which marks the
-  /// focused, disabled and error states. A built-in decoration is included
-  /// only when it matches [T]. A state theme is used exactly as written and is
-  /// not merged with [fallback], so derive it with [PinTheme.copyWith].
+  /// Uses [fallback] for every state, with the theme of the current state merged
+  /// on top. A state theme only needs the properties that differ, see
+  /// [PinTheme.merge].
   ///
-  /// [valid] and [validating] apply to every pin that is not disabled or in the
-  /// error state while the app supplies [PinValidationState.valid] or
-  /// [PinValidationState.validating]. When they are null, validation does not
-  /// change the look of the pins.
+  /// Without a [fallback] the built-in look is used, which marks the focused,
+  /// disabled and error states. With a [fallback], a state without its own theme
+  /// looks like the fallback, so set [error] to make the pins show
+  /// [PinValidationState.invalid].
+  ///
+  /// [valid] and [validating] are merged on top of the state theme of every pin
+  /// that is not disabled or in the error state, while the app supplies
+  /// [PinValidationState.valid] or [PinValidationState.validating]. When they
+  /// are null, validation does not change the look of the pins.
   const factory PinThemes({
-    PinTheme<T>? fallback,
-    PinTheme<T>? focused,
-    PinTheme<T>? filled,
-    PinTheme<T>? empty,
-    PinTheme<T>? disabled,
-    PinTheme<T>? error,
-    PinTheme<T>? valid,
-    PinTheme<T>? validating,
-  }) = _PinThemesNamed<T>;
+    PinTheme? fallback,
+    PinTheme? focused,
+    PinTheme? filled,
+    PinTheme? empty,
+    PinTheme? disabled,
+    PinTheme? error,
+    PinTheme? valid,
+    PinTheme? validating,
+  }) = _PinThemesNamed;
 
-  /// Resolves the theme with [callback]. Use a `switch` without a wildcard to
-  /// get compile-time exhaustiveness over [PinItemStateType].
-  const factory PinThemes.resolveWith(PinThemeResolver<T> callback) =
-      _PinThemesResolveWith<T>;
+  /// Resolves the theme with [callback] and uses the result as it is; call
+  /// [PinTheme.merge] to derive it from a base theme. Use a `switch` without a
+  /// wildcard to get compile-time exhaustiveness over [PinItemStateType].
+  const factory PinThemes.resolveWith(PinThemeResolver callback) =
+      _PinThemesResolveWith;
 
   /// Uses [theme] in every state, so focus, disabled input and errors do not
   /// change the look of the pins.
-  const factory PinThemes.all(PinTheme<T> theme) = _PinThemesAll<T>;
+  const factory PinThemes.all(PinTheme theme) = _PinThemesAll;
 
   /// Returns the theme for [item] under the current [validation] state.
-  PinTheme<T> resolve(PinItemState item, PinValidationState validation);
+  PinTheme resolve(PinItemState item, PinValidationState validation);
 }
 
-class _PinThemesResolveWith<T extends Decoration> extends PinThemes<T> {
+class _PinThemesResolveWith extends PinThemes {
   const _PinThemesResolveWith(this._callback) : super._();
 
-  final PinThemeResolver<T> _callback;
+  final PinThemeResolver _callback;
 
   @override
-  PinTheme<T> resolve(PinItemState item, PinValidationState validation) =>
+  PinTheme resolve(PinItemState item, PinValidationState validation) =>
       _callback(item, validation);
 
   @override
   String toString() => 'PinThemes.resolveWith(...)';
 }
 
-class _PinThemesAll<T extends Decoration> extends PinThemes<T> {
+class _PinThemesAll extends PinThemes {
   const _PinThemesAll(this._theme) : super._();
 
-  final PinTheme<T> _theme;
+  final PinTheme _theme;
 
   @override
-  PinTheme<T> resolve(PinItemState item, PinValidationState validation) =>
-      _theme;
+  PinTheme resolve(PinItemState item, PinValidationState validation) => _theme;
 
   @override
   bool operator ==(Object other) =>
-      other is _PinThemesAll<T> &&
+      other is _PinThemesAll &&
       runtimeType == other.runtimeType &&
       _theme == other._theme;
 
@@ -307,7 +320,7 @@ class _PinThemesAll<T extends Decoration> extends PinThemes<T> {
   String toString() => 'PinThemes.all($_theme)';
 }
 
-class _PinThemesNamed<T extends Decoration> extends PinThemes<T> {
+class _PinThemesNamed extends PinThemes {
   const _PinThemesNamed({
     this.fallback,
     this.focused,
@@ -319,60 +332,40 @@ class _PinThemesNamed<T extends Decoration> extends PinThemes<T> {
     this.validating,
   }) : super._();
 
-  final PinTheme<T>? fallback;
-  final PinTheme<T>? focused;
-  final PinTheme<T>? filled;
-  final PinTheme<T>? empty;
-  final PinTheme<T>? disabled;
-  final PinTheme<T>? error;
-  final PinTheme<T>? valid;
-  final PinTheme<T>? validating;
+  final PinTheme? fallback;
+  final PinTheme? focused;
+  final PinTheme? filled;
+  final PinTheme? empty;
+  final PinTheme? disabled;
+  final PinTheme? error;
+  final PinTheme? valid;
+  final PinTheme? validating;
 
   @override
-  PinTheme<T> resolve(PinItemState item, PinValidationState validation) {
-    final type = item.type;
-    if (type != PinItemStateType.disabled && type != PinItemStateType.error) {
-      final feedback = switch (validation) {
-        PinValidationValid() => valid,
-        PinValidationValidating() => validating,
-        _ => null,
-      };
-      if (feedback != null) return feedback;
-    }
-    final theme = switch (type) {
-      PinItemStateType.focused => focused,
-      PinItemStateType.filled => filled,
-      PinItemStateType.empty => empty,
-      PinItemStateType.disabled => disabled,
-      PinItemStateType.error => error,
+  PinTheme resolve(PinItemState item, PinValidationState validation) {
+    final theme = switch (item.type) {
+      PinItemStateType.focused => (fallback ?? PinTheme._defaultFocused).merge(
+        focused,
+      ),
+      PinItemStateType.filled => (fallback ?? PinTheme.defaults).merge(filled),
+      PinItemStateType.empty => (fallback ?? PinTheme.defaults).merge(empty),
+      PinItemStateType.disabled =>
+        (fallback ?? PinTheme._defaultDisabled).merge(disabled),
+      PinItemStateType.error => (fallback ?? PinTheme._defaultError).merge(
+        error,
+      ),
     };
-    if (theme != null) return theme;
-    final fallbackTheme = fallback;
-    if (fallbackTheme != null) return fallbackTheme;
-
-    final defaultTheme = switch (type) {
-      PinItemStateType.focused => PinTheme._defaultFocused,
-      PinItemStateType.disabled => PinTheme._defaultDisabled,
-      PinItemStateType.error => PinTheme._defaultError,
-      PinItemStateType.filled || PinItemStateType.empty => PinTheme.defaults,
+    return switch ((item.type, validation)) {
+      (PinItemStateType.disabled || PinItemStateType.error, _) => theme,
+      (_, PinValidationValid()) => theme.merge(valid),
+      (_, PinValidationValidating()) => theme.merge(validating),
+      _ => theme,
     };
-    final decoration = defaultTheme.decoration;
-    return PinTheme<T>(
-      width: defaultTheme.width,
-      height: defaultTheme.height,
-      textStyle: defaultTheme.textStyle,
-      margin: defaultTheme.margin,
-      padding: defaultTheme.padding,
-      constraints: defaultTheme.constraints,
-      decoration: decoration is T ? decoration as T : null,
-      placeholder: defaultTheme.placeholder,
-      alignment: defaultTheme.alignment,
-    );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is _PinThemesNamed<T> &&
+      other is _PinThemesNamed &&
       runtimeType == other.runtimeType &&
       fallback == other.fallback &&
       focused == other.focused &&

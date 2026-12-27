@@ -15,18 +15,18 @@ void main() {
     expect(PinAnimation.scale(), isNot(PinAnimation.fade()));
     expect(PinAnimation.none(), PinAnimation.none());
     expect(PinAnimation.rotation(), PinAnimation.rotation());
-    final mask = PinObscuring.character('*');
-    final sameMask = PinObscuring.character('*');
+    final mask = PinObscuring(character: '*');
+    final sameMask = PinObscuring(character: '*');
     expect(mask, sameMask);
     expect(mask.hashCode, sameMask.hashCode);
-    expect(mask, isNot(PinObscuring.character('#')));
+    expect(mask, isNot(PinObscuring(character: '#')));
     final widget = SizedBox(width: 8);
     final widgetMask = PinObscuring.widget(widget);
     final sameWidgetMask = PinObscuring.widget(widget);
     expect(widgetMask, sameWidgetMask);
     expect(widgetMask.hashCode, sameWidgetMask.hashCode);
     expect(widgetMask, isNot(PinObscuring.widget(SizedBox(width: 8))));
-    expect(widgetMask, isNot(PinObscuring.character()));
+    expect(widgetMask, isNot(PinObscuring()));
   });
 
   testWidgets('Mounted selection policy follows current widget settings', (
@@ -51,7 +51,7 @@ void main() {
           inputMode: config.readOnly
               ? PinInputMode.readOnly
               : PinInputMode.editable,
-          obscuring: config.obscured ? const PinObscuring.character() : null,
+          obscuring: config.obscured ? const PinObscuring() : null,
           cursor: const PinCursor.hidden(),
         ),
       );
@@ -100,8 +100,8 @@ void main() {
   test(
     'Character masking enforces the native single-code-unit requirement',
     () {
-      expect(() => PinObscuring.character(''), throwsAssertionError);
-      expect(() => PinObscuring.character('ab'), throwsAssertionError);
+      expect(() => PinObscuring(character: ''), throwsAssertionError);
+      expect(() => PinObscuring(character: 'ab'), throwsAssertionError);
     },
   );
 
@@ -113,8 +113,8 @@ void main() {
     const maskKey = ValueKey('mask');
     for (final mask in [
       null,
-      const PinObscuring.character(),
-      const PinObscuring.character('*'),
+      const PinObscuring(),
+      const PinObscuring(character: '*'),
       const PinObscuring.widget(SizedBox(key: maskKey, width: 8, height: 8)),
     ]) {
       await tester.pumpApp(
@@ -132,10 +132,10 @@ void main() {
         expect(find.text('1'), findsOneWidget);
       } else {
         expect(find.text('1'), findsNothing);
-        if (mask == const PinObscuring.character('*')) {
+        if (mask == const PinObscuring(character: '*')) {
           expect(editable.obscuringCharacter, '*');
           expect(find.text('*'), findsNWidgets(4));
-        } else if (mask == const PinObscuring.character()) {
+        } else if (mask == const PinObscuring()) {
           expect(editable.obscuringCharacter, '•');
           expect(find.text('•'), findsNWidgets(4));
         } else {
@@ -149,7 +149,7 @@ void main() {
   testWidgets('Custom item builders retain native obscuring', (tester) async {
     await tester.pumpApp(
       Pinput(
-        obscuring: const PinObscuring.character('*'),
+        obscuring: const PinObscuring(character: '*'),
         itemBuilder: (_, item) => const Text('*'),
       ),
     );
@@ -184,10 +184,7 @@ void main() {
       if (entry.value == null) {
         expect(transition, same(child));
         expect(switcher.duration, Duration.zero);
-        expect(
-          tester.widget<AnimatedSize>(find.byType(AnimatedSize)).duration,
-          Duration.zero,
-        );
+        expect(find.byType(AnimatedSize), findsNothing);
         for (final container in tester.widgetList<AnimatedContainer>(
           find.byType(AnimatedContainer),
         )) {
@@ -305,15 +302,38 @@ void main() {
       expect(themes.resolve(item(PinItemStateType.error), idle), base);
     });
 
-    test('state themes replace the fallback theme', () {
+    test('state themes are merged over the fallback theme', () {
       const themes = PinThemes(
         fallback: PinTheme(width: 1, alignment: Alignment.bottomCenter),
         focused: PinTheme(height: 3),
       );
       final resolved = themes.resolve(item(PinItemStateType.focused), idle);
       expect(resolved.height, 3);
-      expect(resolved.width, isNull);
-      expect(resolved.alignment, isNull);
+      expect(resolved.width, 1);
+      expect(resolved.alignment, Alignment.bottomCenter);
+    });
+
+    test('state themes without a fallback keep the built-in look', () {
+      const themes = PinThemes(focused: PinTheme(width: 70));
+      final resolved = themes.resolve(item(PinItemStateType.focused), idle);
+      expect(resolved.width, 70);
+      expect(resolved.height, PinTheme.defaults.height);
+      expect(
+        resolved.decoration,
+        const PinThemes()
+            .resolve(item(PinItemStateType.focused), idle)
+            .decoration,
+      );
+    });
+
+    test('without an error theme the fallback is used unchanged', () {
+      const fallback = PinTheme(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFF0000FF))),
+        ),
+      );
+      const themes = PinThemes(fallback: fallback);
+      expect(themes.resolve(item(PinItemStateType.error), idle), fallback);
     });
 
     test('without any theme the built-in defaults are used', () {
@@ -500,5 +520,53 @@ void main() {
       find.byType(AnimatedContainer).first,
     );
     expect(container.decoration, decoration);
+  });
+
+  testWidgets('box and shape decorations can be mixed between states', (
+    tester,
+  ) async {
+    const box = BoxDecoration(color: Color(0xFF0000FF));
+    const shape = ShapeDecoration(
+      color: Color(0xFF00FF00),
+      shape: StadiumBorder(side: BorderSide(color: Color(0xFFFF0000))),
+    );
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    await tester.pumpApp(
+      Pinput(
+        length: 2,
+        focusNode: focusNode,
+        cursor: const PinCursor.hidden(),
+        theme: const PinThemes(
+          fallback: PinTheme(width: 40, height: 40, decoration: box),
+          focused: PinTheme(decoration: shape),
+        ),
+      ),
+    );
+    Decoration? painted() => tester
+        .widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byType(AnimatedContainer).first,
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        )
+        .decoration;
+    expect(painted(), box);
+
+    focusNode.requestFocus();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 1));
+    expect(painted(), shape);
+
+    focusNode.unfocus();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 1));
+    expect(painted(), box);
   });
 }

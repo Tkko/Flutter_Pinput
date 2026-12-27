@@ -5,7 +5,7 @@ part of '../pinput.dart';
 class PinKeyboard {
   /// Creates a keyboard configuration.
   const PinKeyboard({
-    this.keyboardType = TextInputType.number,
+    this.type = TextInputType.number,
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction,
     this.keyboardAppearance,
@@ -17,7 +17,7 @@ class PinKeyboard {
        );
 
   /// See [EditableText.keyboardType]
-  final TextInputType keyboardType;
+  final TextInputType type;
 
   /// See [EditableText.textCapitalization]
   final TextCapitalization textCapitalization;
@@ -40,13 +40,13 @@ class PinKeyboard {
 
   @override
   String toString() =>
-      'PinKeyboard(keyboardType: $keyboardType, textCapitalization: $textCapitalization, textInputAction: $textInputAction, keyboardAppearance: $keyboardAppearance, enableSuggestions: $enableSuggestions, autofillHints: $autofillHints)';
+      'PinKeyboard(type: $type, textCapitalization: $textCapitalization, textInputAction: $textInputAction, keyboardAppearance: $keyboardAppearance, enableSuggestions: $enableSuggestions, autofillHints: $autofillHints)';
 
   @override
   bool operator ==(Object other) =>
       other is PinKeyboard &&
       runtimeType == other.runtimeType &&
-      keyboardType == other.keyboardType &&
+      type == other.type &&
       textCapitalization == other.textCapitalization &&
       textInputAction == other.textInputAction &&
       keyboardAppearance == other.keyboardAppearance &&
@@ -56,7 +56,7 @@ class PinKeyboard {
   @override
   int get hashCode => Object.hash(
     runtimeType,
-    keyboardType,
+    type,
     textCapitalization,
     textInputAction,
     keyboardAppearance,

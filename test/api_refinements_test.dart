@@ -92,18 +92,33 @@ void main() {
       expect(PinTheme.lerp(null, null, 0.5), isNull);
     });
 
-    test(
-      'lerp keeps custom decoration interpolation within its generic type',
-      () {
-        const aDecoration = _TestDecoration(1);
-        const bDecoration = _TestDecoration(2);
-        const a = PinTheme<_TestDecoration>(decoration: aDecoration);
-        const b = PinTheme<_TestDecoration>(decoration: bDecoration);
+    test('merge keeps what the other theme leaves out', () {
+      const base = PinTheme(
+        width: 10,
+        height: 12,
+        textStyle: TextStyle(fontSize: 20),
+        placeholder: Text('-'),
+      );
+      final merged = base.merge(
+        const PinTheme(
+          height: 14,
+          textStyle: TextStyle(color: Color(0xFFFF0000)),
+        ),
+      );
+      expect(merged.width, 10);
+      expect(merged.height, 14);
+      expect(merged.placeholder, base.placeholder);
+      expect(merged.textStyle!.fontSize, 20);
+      expect(merged.textStyle!.color, const Color(0xFFFF0000));
+      expect(base.merge(null), base);
+    });
 
-        expect(PinTheme.lerp(a, b, 0.25)?.decoration, same(aDecoration));
-        expect(PinTheme.lerp(a, b, 0.75)?.decoration, same(bDecoration));
-      },
-    );
+    test('a shared theme can switch to another decoration type', () {
+      PinTheme rounded(PinTheme base) => base.copyWith(
+        decoration: const ShapeDecoration(shape: StadiumBorder()),
+      );
+      expect(rounded(PinTheme.defaults).decoration, isA<ShapeDecoration>());
+    });
   });
 
   group('Programmatic text', () {
@@ -166,13 +181,20 @@ void main() {
       controller.dispose();
     });
 
-    test('appendPin never exceeds maxLength', () {
+    testWidgets('appendPin never exceeds the length of the Pinput', (
+      tester,
+    ) async {
       final controller = TextEditingController(text: '12');
-      controller.appendPin('345', 4);
+      addTearDown(controller.dispose);
+      final completed = <String>[];
+      await tester.pumpApp(
+        Pinput(length: 4, controller: controller, onCompleted: completed.add),
+      );
+      controller.appendPin('345');
       expect(controller.text, '1234');
-      controller.appendPin('5', 4);
+      controller.appendPin('5');
       expect(controller.text, '1234');
-      controller.dispose();
+      expect(completed, ['1234']);
     });
   });
 
@@ -239,6 +261,39 @@ void main() {
       await tester.pumpApp(const SizedBox.shrink());
       focusNode.dispose();
     });
+  });
+
+  // https://github.com/Tkko/Flutter_Pinput/issues/206
+  group('Errors without animations', () {
+    for (final reduceMotion in [false, true]) {
+      testWidgets(reduceMotion ? 'reduced motion' : 'PinAnimation.none', (
+        tester,
+      ) async {
+        for (final state in const [
+          PinValidationState.idle(),
+          PinValidationState.invalid('Wrong'),
+          PinValidationState.idle(),
+          PinValidationState.invalid('Wrong again'),
+        ]) {
+          await tester.pumpApp(
+            MediaQuery(
+              data: MediaQueryData(disableAnimations: reduceMotion),
+              child: Center(
+                child: Pinput(
+                  validationState: state,
+                  animation: reduceMotion
+                      ? const PinAnimation.scale()
+                      : const PinAnimation.none(),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        }
+        expect(find.text('Wrong again'), findsOneWidget);
+      });
+    }
   });
 
   group('PinItemState', () {
@@ -334,9 +389,9 @@ void main() {
         Pinput(
           controller: controller,
           animation: const PinAnimation.none(),
-          obscuring: const PinObscuring.character(
-            '*',
-            Duration(milliseconds: 500),
+          obscuring: const PinObscuring(
+            character: '*',
+            revealDuration: Duration(milliseconds: 500),
           ),
         ),
       );
@@ -416,23 +471,8 @@ void main() {
       expect(resolver.toString(), 'PinThemes.resolveWith(...)');
     });
 
-    test('PinTheme toString and decoration copyWith', () {
-      const base = PinTheme(
-        decoration: BoxDecoration(color: Color(0xFF112233)),
-      );
-      final withBorder = base.copyWith(
-        decoration: (base.decoration as BoxDecoration).copyWith(
-          border: const BorderDirectional(
-            start: BorderSide(color: Color(0xFF00FF00)),
-          ),
-        ),
-      );
-      expect(withBorder.decoration, isA<BoxDecoration>());
-      expect(
-        (withBorder.decoration as BoxDecoration).border,
-        isA<BorderDirectional>(),
-      );
-      expect(base.toString(), contains('PinTheme(width:'));
+    test('PinTheme toString', () {
+      expect(PinTheme.defaults.toString(), contains('PinTheme(width:'));
     });
 
     test('PinValidationState toString', () {
@@ -466,14 +506,57 @@ void main() {
       expect(filled.toString(), contains('PinItemState(value: 1, index: 0'));
     });
 
+    testWidgets('PinLayout.spacing sets the gap between pins', (tester) async {
+      Future<double> gap(PinLayout layout) async {
+        await tester.pumpApp(Center(child: Pinput(length: 2, layout: layout)));
+        final pins = find.byType(AnimatedContainer);
+        return tester.getRect(pins.at(1)).left -
+            tester.getRect(pins.at(0)).right;
+      }
+
+      expect(await gap(const PinLayout()), 8);
+      expect(await gap(const PinLayout(spacing: 20)), 20);
+      expect(
+        () => PinLayout(spacing: 1, separatorBuilder: (_, _) => const Text('')),
+        throwsAssertionError,
+      );
+    });
+
+    test('theme and itemBuilder are exclusive', () {
+      expect(
+        () => Pinput(
+          theme: const PinThemes(),
+          itemBuilder: (_, item) => Text(item.value),
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    testWidgets('autocorrect is only on for numeric keyboards', (tester) async {
+      for (final (type, expected) in [
+        (TextInputType.number, true),
+        (const TextInputType.numberWithOptions(decimal: true), true),
+        (TextInputType.phone, true),
+        (TextInputType.text, false),
+        (TextInputType.visiblePassword, false),
+      ]) {
+        await tester.pumpApp(Pinput(keyboard: PinKeyboard(type: type)));
+        expect(
+          tester.widget<EditableText>(find.byType(EditableText)).autocorrect,
+          expected,
+          reason: '$type',
+        );
+      }
+    });
+
     test('PinLayout toString', () {
       const layout = PinLayout(mainAxisAlignment: MainAxisAlignment.start);
       expect(layout.toString(), contains('PinLayout(mainAxisAlignment:'));
     });
 
     test('PinKeyboard toString', () {
-      const kb = PinKeyboard(keyboardType: TextInputType.phone);
-      expect(kb.toString(), contains('PinKeyboard(keyboardType:'));
+      const kb = PinKeyboard(type: TextInputType.phone);
+      expect(kb.toString(), contains('PinKeyboard(type:'));
     });
 
     test('PinAnimation getters and toString', () {
@@ -498,9 +581,12 @@ void main() {
     });
 
     test('PinObscuring revealDuration and toString', () {
-      const char = PinObscuring.character('*', Duration(milliseconds: 200));
+      const char = PinObscuring(
+        character: '*',
+        revealDuration: Duration(milliseconds: 200),
+      );
       expect(char.revealDuration, const Duration(milliseconds: 200));
-      expect(char.toString(), contains('PinObscuring.character(*'));
+      expect(char.toString(), contains('PinObscuring(character: *'));
 
       const widgetObs = PinObscuring.widget(
         SizedBox(),
@@ -510,101 +596,5 @@ void main() {
 
       expect(widgetObs.revealDuration, const Duration(milliseconds: 100));
     });
-
-    test('PinTheme<T> and PinThemes<T> preserve generic Decoration type T', () {
-      const boxTheme = PinTheme<BoxDecoration>(
-        width: 50,
-        height: 50,
-        decoration: BoxDecoration(color: Color(0xFFFFFFFF)),
-      );
-
-      final updated = boxTheme.copyWith(
-        decoration: boxTheme.decoration?.copyWith(
-          color: const Color(0xFF000000),
-          borderRadius: BorderRadius.circular(8),
-        ),
-      );
-
-      expect(updated.decoration?.color, const Color(0xFF000000));
-      expect(updated.decoration?.borderRadius, BorderRadius.circular(8));
-      expect(updated.width, 50);
-
-      const shapeTheme = PinTheme<ShapeDecoration>(
-        width: 50,
-        height: 50,
-        decoration: ShapeDecoration(
-          shape: CircleBorder(),
-          color: Color(0xFFEEEEEE),
-        ),
-      );
-      expect(shapeTheme.decoration?.shape, isA<CircleBorder>());
-
-      final lerped = PinTheme.lerp<Decoration>(boxTheme, shapeTheme, 0.5);
-      expect(lerped, isNotNull);
-      expect(lerped?.width, 50);
-
-      final boxThemes = PinThemes<BoxDecoration>(
-        fallback: boxTheme,
-        focused: updated,
-      );
-      final PinTheme<BoxDecoration> resolvedBox = boxThemes.resolve(
-        PinItemState(index: 0, value: '', type: PinItemStateType.focused),
-        const PinValidationState.idle(),
-      );
-      expect(resolvedBox.decoration?.color, const Color(0xFF000000));
-
-      final anyThemes = PinThemes<Decoration>(
-        fallback: boxTheme,
-        focused: shapeTheme,
-      );
-      expect(
-        anyThemes
-            .resolve(
-              PinItemState(index: 0, value: '', type: PinItemStateType.focused),
-              const PinValidationState.idle(),
-            )
-            .decoration,
-        isA<ShapeDecoration>(),
-      );
-      expect(
-        anyThemes
-            .resolve(
-              PinItemState(index: 0, value: '', type: PinItemStateType.empty),
-              const PinValidationState.idle(),
-            )
-            .decoration,
-        isA<BoxDecoration>(),
-      );
-    });
-
-    test('PinThemes uses only default decorations compatible with T', () {
-      final boxThemes = PinThemes<BoxDecoration>();
-      final boxTheme = boxThemes.resolve(
-        PinItemState(index: 0, value: '', type: PinItemStateType.focused),
-        const PinValidationState.idle(),
-      );
-      expect(boxTheme.decoration, isA<BoxDecoration>());
-
-      final shapeThemes = PinThemes<ShapeDecoration>();
-      final shapeTheme = shapeThemes.resolve(
-        PinItemState(index: 0, value: '', type: PinItemStateType.focused),
-        const PinValidationState.idle(),
-      );
-      expect(shapeTheme.width, 56);
-      expect(shapeTheme.decoration, isNull);
-    });
   });
-}
-
-class _TestDecoration extends Decoration {
-  const _TestDecoration(this.value);
-
-  final int value;
-
-  @override
-  Decoration? lerpFrom(Decoration? a, double t) => const BoxDecoration();
-
-  @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
-      throw UnimplementedError();
 }

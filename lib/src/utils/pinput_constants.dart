@@ -13,7 +13,8 @@ class _PinputConstants {
   /// The default value [Pinput.length]
   static const _defaultLength = 6;
 
-  static const _defaultSeparator = SizedBox(width: 8);
+  /// The default value [PinLayout.spacing]
+  static const _defaultSpacing = 8.0;
 
   static const _transparent = Color(0x00000000);
 
@@ -33,9 +34,13 @@ class _PinputConstants {
   static const _menuDarkHighlight = Color(0x1FFFFFFF);
   static const _menuLightHighlight = Color(0x0F000000);
 
-  /// The hidden text under the Pinput
+  /// The hidden text under the Pinput.
+  ///
+  /// The size only matters on the web, where it is copied to the DOM input:
+  /// mobile Safari zooms the page when an input with a font smaller than 16px
+  /// gets the focus.
   static const _hiddenTextStyle = TextStyle(
-    fontSize: 1,
+    fontSize: 16,
     height: 1,
     color: _transparent,
   );

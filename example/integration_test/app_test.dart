@@ -21,19 +21,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
+    final defaultDecoration = BoxDecoration(
+      color: const Color(0xFFEEEEEE),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.grey),
+    );
     final defaultTheme = PinTheme(
       width: 50,
       height: 50,
       textStyle: const TextStyle(fontSize: 20, color: Colors.black),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEEEEEE),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey),
-      ),
+      decoration: defaultDecoration,
     );
 
-    final errorTheme = defaultTheme.copyWith(
-      decoration: (defaultTheme.decoration as BoxDecoration).copyWith(
+    final errorTheme = PinTheme(
+      decoration: defaultDecoration.copyWith(
         border: Border.all(color: Colors.red),
       ),
     );
@@ -597,10 +598,8 @@ void main() {
         (tester) async {
           final controller = TextEditingController(text: '12');
 
-          final disabledTheme = defaultTheme.copyWith(
-            decoration: (defaultTheme.decoration as BoxDecoration).copyWith(
-              color: Colors.black12,
-            ),
+          final disabledTheme = PinTheme(
+            decoration: defaultDecoration.copyWith(color: Colors.black12),
           );
 
           await tester.pumpWidget(
@@ -688,7 +687,7 @@ void main() {
               Pinput(
                 key: const ValueKey('pinput_obscure'),
                 length: 4,
-                obscuring: const PinObscuring.character('*'),
+                obscuring: const PinObscuring(character: '*'),
                 controller: controller,
                 theme: PinThemes(fallback: defaultTheme),
                 cursor: const PinCursor.static(),

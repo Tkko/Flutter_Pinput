@@ -109,19 +109,19 @@ class HeightExample extends StatelessWidget {
       length: 6,
       theme: PinThemes(
         fallback: defaultPinTheme,
-        focused: defaultPinTheme.copyWith(
+        focused: PinTheme(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5.0),
             color: Colors.red,
           ),
         ),
-        filled: defaultPinTheme.copyWith(
+        filled: PinTheme(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5.0),
             color: Colors.green,
           ),
         ),
-        empty: defaultPinTheme.copyWith(
+        empty: PinTheme(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5.0),
             color: Colors.blue,

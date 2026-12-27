@@ -4,12 +4,14 @@ class _SeparatedRaw extends StatelessWidget {
   final List<Widget> children;
   final MainAxisAlignment mainAxisAlignment;
   final IndexedWidgetBuilder? separatorBuilder;
+  final double? spacing;
   final TextDirection? textDirection;
 
   const _SeparatedRaw({
     required this.children,
     required this.mainAxisAlignment,
     this.separatorBuilder,
+    this.spacing,
     this.textDirection,
   });
 
@@ -33,7 +35,7 @@ class _SeparatedRaw extends StatelessWidget {
 
   Widget _separator(BuildContext context, int index) =>
       separatorBuilder?.call(context, index) ??
-      _PinputConstants._defaultSeparator;
+      SizedBox(width: spacing ?? _PinputConstants._defaultSpacing);
 }
 
 class _PinputCursor extends StatelessWidget {

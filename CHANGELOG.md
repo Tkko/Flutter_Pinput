@@ -1,163 +1,83 @@
-#### 8.0.0-beta.4 · 10/11/2026
+#### 8.0.0 · unreleased
 
-- **BREAKING**: Renamed `hapticFeedbackType` to `hapticFeedback`.
-- **BREAKING**: `PinAnimation.none()` now disables content, decoration and
-  error-layout animations and no longer accepts timing parameters. Cursor
-  blinking remains controlled separately by `PinCursor`.
-- **BREAKING**: Removed `PinThemes.copyWith`; custom implementations only need
-  to implement `resolve`.
-- **BREAKING**: Removed `copyWith` from `PinLayout`, `PinKeyboard`,
-  `PinAnimation`, `PinCursor`, `PinObscuring` and `PinItemState`. Use their
-  constructors instead. `PinTheme.copyWith` remains available for deriving styles.
-- Fixed generic theme resolution without an explicit fallback. Built-in
-  styling is preserved, with decorations included only when compatible with
-  the theme's decoration type.
-- Fixed `PinTheme.lerp<T>` when custom decoration interpolation returns a type
-  outside `T`; the decoration now switches between the endpoints at the midpoint.
-- Clarified when `onCompleted` fires, including controller updates, and the
-  default interactive-selection behavior for read-only, obscured inputs.
+See the [migration guide](https://github.com/Tkko/Flutter_Pinput/blob/main/doc/migration/8.0.0.md)
+for before and after code. There is also a
+[version for coding agents](https://github.com/Tkko/Flutter_Pinput/blob/main/doc/migration/8.0.0.agents.md).
 
-#### 8.0.0-beta.3 · 05/11/2026
+**New**
 
-- Documentation: resized the donation badges in the README so they render at a sensible size on pub.dev
-
-#### 8.0.0-beta.2 · 05/11/2026
-
-- Documentation: redesigned README with a shared header and footer, collapsible guides and an 8.0 migration section
-- Aligned issue forms and the pull request template
-
-#### 8.0.0-beta.1 · 05/11/2026
-
-- **BREAKING**: Renamed `pinAnimation` to `animation`, `pinEditMode` to `editMode`,
-  `PinKeyboardConfig` to `PinKeyboard`, `PinputValidationState` and its subtypes
-  to `PinValidationState`/`PinValidation*`, `PinputErrorBuilder` to
-  `PinErrorBuilder`, and `PinItemStateType.submitted`/`following` (and the matching
-  `PinThemes` parameters) to `filled`/`empty`.
-- **BREAKING**: `errorBuilder` and `separatorBuilder` now receive a `BuildContext`.
-  `JustIndexedWidgetBuilder` is replaced by Flutter's `IndexedWidgetBuilder`.
-- **BREAKING**: The controller helpers `length`, `append` and `delete` are now
-  `pinLength`, `appendPin` and `deleteLastPin`, and count user-perceived
-  characters instead of UTF-16 units. `appendPin` never exceeds `maxLength`.
-- **BREAKING**: `Pinput.length` now defaults to 6 instead of 4.
-- **BREAKING**: Removed the empty public `PinputConstants` class.
-- **BREAKING**: Removed `smsRetriever` and `SmsRetriever`. Listen for the code in
-  your app and call `controller.setText`; the README has an example. iOS autofill
-  is unchanged.
-- The built-in theme now marks the focused, disabled and error states, so
-  `PinValidationState.invalid()` is visible without a custom theme.
-- Programmatic text longer than `length` is cut to `length`, so the controller,
-  `onChanged` and `onCompleted` agree with the pins.
-- Screen readers get the PIN once and the validation result of the field.
-- `MediaQuery.disableAnimations` is respected by pin animations and the cursor.
+- Pins can be edited: tap a filled pin to move the cursor to it. `editMode` is
+  `PinEditMode.clearFollowing` (default), `overwrite` or `none`
+  ([#114](https://github.com/Tkko/Flutter_Pinput/issues/114),
+  [#150](https://github.com/Tkko/Flutter_Pinput/issues/150),
+  [#186](https://github.com/Tkko/Flutter_Pinput/issues/186),
+  [#207](https://github.com/Tkko/Flutter_Pinput/issues/207)).
+- Added `PinputFormField` for validation in a `Form`, with `autovalidateMode`
+  ([#232](https://github.com/Tkko/Flutter_Pinput/issues/232)).
+- Added `validationState`, an app-owned `PinValidationState`: `idle`, `validating`,
+  `valid` or `invalid(message)`. It also covers asynchronous checks
+  ([#189](https://github.com/Tkko/Flutter_Pinput/issues/189)).
+- `PinTheme` accepts any `Decoration`, for example a `ShapeDecoration`
+  ([#177](https://github.com/Tkko/Flutter_Pinput/issues/177)), and has `merge`, `lerp`
+  and value equality.
 - Added `DefaultPinThemes` to style every `Pinput` below it.
-- Added `PinItemState.isFocused`, `isFilled` and `showCursor`.
-- Added value equality and `lerp` to `PinTheme`, and value equality to
-  `PinItemState`. `PinKeyboard` compares `autofillHints` by content.
+- Added `revealDuration` to `PinObscuring`, which shows a typed pin for a moment before
+  masking it ([#68](https://github.com/Tkko/Flutter_Pinput/issues/68)).
+- Added `spacing` and `textDirection` to `PinLayout`
+  ([#209](https://github.com/Tkko/Flutter_Pinput/issues/209)).
 - Added `PinAnimation.custom`, `PinCursor.blinking(blinkDuration:)`,
-  `PinLayout.textDirection` and `revealDuration` on `PinObscuring`.
-- On iOS, tapping an already focused `Pinput` with a finger now toggles the
-  context menu, matching `TextField`. Set `contextMenuBuilder: null` to opt out
-  ([#235](https://github.com/Tkko/Flutter_Pinput/issues/235),
-  [#236](https://github.com/Tkko/Flutter_Pinput/pull/236)).
-- Dragging the cursor with the iOS keyboard (long press on the space bar) and
-  force press no longer move the cursor. Arrow keys on a hardware keyboard
-  still do.
-- Aligned the `validating()` subtype name as `PinValidationValidating`.
-- Added value equality to `PinAnimation` and `PinObscuring`, and documented
-  the shared GlobalKey restriction for masking widgets.
-- **BREAKING**: Consolidated cursor into `PinCursor` (`blinking`, `static`,
-  `hidden`, with optional `child`), masking into optional `PinObscuring`, and
-  content transitions into `PinAnimation` (including slide offset, `duration`
-  and `curve`). Removed `cursorBehavior`, `animationDuration` and
-  `animationCurve`.
-- **BREAKING**: Replaced `defaultPinTheme`, `focusedPinTheme`,
-  `submittedPinTheme`, `followingPinTheme`, `disabledPinTheme` and
-  `errorPinTheme` with `theme: PinThemes` (named state parameters, `all`, `resolveWith`).
-  `preFilledWidget` became `PinTheme.placeholder`.
-- **BREAKING**: Replaced `enabled`, `readOnly` and `useNativeKeyboard` with
-  `inputMode: PinInputMode` (`editable`, `readOnly`, `disabled`,
-  `customKeyboard`). Disabled overrides the other modes.
-- `pinContentAlignment` became `PinTheme.alignment`. Added the public
-  `PinTheme.defaults` built-in theme; `PinThemes` uses `fallback`
-  (default `PinTheme.defaults`) for unset states.
-- `PinTheme<T extends Decoration>` and `PinThemes<T extends Decoration>` are now
-  generic over `Decoration`, fully typed with `<T>` for `BoxDecoration`,
-  `ShapeDecoration`, and custom decorations.
-- **BREAKING**: Removed `PinTheme.copyDecorationWith`, `copyBorderWith` and
-  `PinTheme.apply` in favor of standard `PinTheme.copyWith(decoration: ...)`.
-- Added `copyWith` and informative `toString` across all configuration models
-  (`PinThemes`, `PinLayout`, `PinKeyboard`, `PinAnimation`, `PinCursor`,
-  `PinObscuring`, `PinItemState`).
-- **BREAKING**: `Pinput.builder` is now `Pinput(itemBuilder: ...)`; there is one
-  constructor. `theme` and `cursor` are not used when `itemBuilder` is set.
-- **BREAKING**: Grouped `mainAxisAlignment`, `crossAxisAlignment` and
-  `separatorBuilder` into `layout: PinLayout`, and `keyboardType`,
-  `textCapitalization`, `textInputAction`, `keyboardAppearance`,
-  `enableSuggestions` and `autofillHints` into `keyboard: PinKeyboardConfig`.
-- **BREAKING**: Removed `PinItemStateType.initial` (use `PinThemes.fallback`) and
-  `PinTheme.apply`. `PinThemes.resolve` and `resolveWith` now take the
-  `PinItemState` (index, value, type) and the `PinputValidationState`.
-- Added `PinThemes(valid:, validating:)` to style pins during those validation
-  states. Added `Pinput.semanticsLabel`.
-- `PinInputMode.customKeyboard` is now focusable; it still ignores pointer input
-  and never opens the native keyboard.
-- **BREAKING**: Removed `onClipboardFound`, `onAppPrivateCommand`,
-  `enableIMEPersonalizedLearning` (always off) and the unused
-  `AndroidSmsAutofillMethod` enum.
-- Disabled input never takes focus, including with directional navigation.
-- `Pinput` with `itemBuilder` accepts `pinAnimation` (duration and curve animate the error
-  layout), and `pinAnimation.curve` now applies to the error layout animation.
-- The default error message is exposed to assistive technology as a live region.
-- Moved migration guides to `doc/migration/` (one human and one agent guide per
-  version) and refreshed the 8.0.0 guide for the new API.
-- A custom item builder now gets the same `autofillHints` and
-  `enableInteractiveSelection` defaults as the default renderer. Fixed duplicated and incorrect `debugFillProperties` entries.
-- Removed `toolbarEnabled`; `enableInteractiveSelection` now controls selection
-  gestures consistently with native editing. Use `contextMenuBuilder: null` to
-  hide the modern menu without disabling selection.
-- **BREAKING**: Validation is app-owned through `PinputValidationState`:
-  `idle`, `validating`, `valid`, or `invalid(message)`.
-- Removed `validator`, `pinputAutovalidateMode`, `errorText`, `forceErrorState`,
-  `showErrorWhenFocused`, and the internal Form field. Use an explicit
-  `FormField<String>` wrapper for synchronous Flutter Form validation.
-- Invalid feedback stays visible during focus and editing until the app updates
-  it. Validation state never changes input availability, text, or focus.
-- `Pinput.builder` now supports `errorBuilder` and `errorTextStyle`.
-  Invalid states accept an optional message. Error builders run even without a
-  message; without a builder or message, only error pin styling is shown.
+  `Pinput.semanticsLabel`, and `isFocused`, `isFilled` and `showCursor` on
+  `PinItemState`.
+- `MediaQuery.disableAnimations` is respected by the pin animations and the cursor.
+- On iOS, tapping a focused `Pinput` toggles the context menu, like `TextField`
+  ([#235](https://github.com/Tkko/Flutter_Pinput/issues/235)).
 
-#### 8.0.0 · 30/10/2026
+**Breaking**
 
-- **feat**: Added cursor navigation and previous pin editing via `pinEditMode`:
-  - Users can now tap any previous pin to move the cursor and edit digits.
-  - Tapping empty slots beyond the current input clamps to the first available empty slot.
-  - Added `PinEditMode` enum:
-    - `PinEditMode.overwrite` (default): In-place digit replacement while preserving following pins.
-    - `PinEditMode.clearFollowing`: Preserves pins visually on tap, and clears following pins upon typing a new digit (lazy clear on edit).
-    - `PinEditMode.none`: Disables previous pin editing; cursor remains locked to the end (legacy behavior).
-  - `onCompleted` and `closeKeyboardWhenCompleted` only trigger when the PIN is full **and** the cursor is at the end, so editing a middle pin never submits or dismisses the keyboard prematurely. Validation still runs on every full-PIN change.
-  - Added tap-to-focus support for custom pin builders (`Pinput.builder`).
-  - Slot edits follow keyboard navigation and controller selection changes; range selections retain native replacement and deletion behavior.
-  - Preserved IME composing ranges and UTF-16 cursor offsets; shorter whole-value replacements no longer behave like single-pin deletions.
-  - First-slot taps select the digit to support native backspace; filled pins following gaps remain independently editable.
-  - Late SMS and clipboard results are ignored after disposal, and controller replacement no longer emits text-change callbacks for selection-only updates.
-- **BREAKING**: Decoupled Pinput completely from `material_ui`, `cupertino_ui`, and `package:flutter/material.dart` ([#240](https://github.com/Tkko/Flutter_Pinput/issues/240)).
-  - Pinput now depends purely on `package:flutter/widgets.dart` with zero 3rd-party UI dependencies.
-  - Resolves "No Material widget found" assertion crash on Flutter Web (DDC) and in apps using standard `package:flutter/material.dart` ([#240](https://github.com/Tkko/Flutter_Pinput/issues/240)).
-  - Works seamlessly across all design systems: `package:flutter/material.dart`, `material_ui`, `cupertino`, `cupertino_ui`, Shadcn, or headless `WidgetsApp`.
-- **BREAKING (Context Menu)**: The default context menu is now a design-system-agnostic, lightweight toolbar.
-  - If you want to use your design system's native adaptive context menu, you can pass `contextMenuBuilder`:
-    ```dart
-    Pinput(
-      contextMenuBuilder: (context, editableTextState) {
-        return AdaptiveTextSelectionToolbar.editableText(
-          editableTextState: editableTextState,
-        );
-      },
-    )
-    ```
-- Removed decorative `debugCheckHasMaterial` and `debugCheckHasMaterialLocalizations` assertions.
-- Migrated internally from deprecated `MaterialStateProperty` to `WidgetStateProperty`.
+- Pinput depends only on `package:flutter/widgets.dart`, not on `material_ui`, and works
+  with every design system ([#240](https://github.com/Tkko/Flutter_Pinput/issues/240)).
+  The default context menu is a neutral toolbar; pass `contextMenuBuilder` for a
+  native one.
+- The six `...PinTheme` parameters became `theme: PinThemes(...)`. State themes are
+  merged over `fallback`.
+  `preFilledWidget` and `pinContentAlignment` became `PinTheme.placeholder` and
+  `PinTheme.alignment`. Removed `PinTheme.apply`, `copyDecorationWith` and
+  `copyBorderWith`.
+- `enabled`, `readOnly` and `useNativeKeyboard` became `inputMode: PinInputMode`.
+- Grouped parameters: `cursor: PinCursor`, `obscuring: PinObscuring`,
+  `animation: PinAnimation`, `layout: PinLayout` and `keyboard: PinKeyboard`.
+- `Pinput.builder(builder:)` became `Pinput(itemBuilder:)`, which can't be combined
+  with `theme`.
+- Removed `validator`, `pinputAutovalidateMode`, `errorText`, `forceErrorState` and
+  `showErrorWhenFocused`. Use `PinputFormField` or `validationState`.
+- Removed `smsRetriever` and `SmsRetriever`. Listen for the code in your app and call
+  `controller.setText`; the README has an example. iOS autofill is unchanged.
+- The controller helpers `length`, `append` and `delete` became `pinLength`,
+  `appendPin` and `deleteLastPin`, and count user-perceived characters. `appendPin`
+  doesn't take the length.
+- `length` defaults to 6 instead of 4.
+- `errorBuilder` and `separatorBuilder` receive a `BuildContext`.
+- Renamed `hapticFeedbackType` to `hapticFeedback`, `PinputErrorBuilder` to
+  `PinErrorBuilder`, and `PinItemStateType.submitted`/`following` to `filled`/`empty`.
+- Removed `toolbarEnabled`, `onClipboardFound`, `onAppPrivateCommand`,
+  `enableIMEPersonalizedLearning`, `PinItemStateType.initial`,
+  `AndroidSmsAutofillMethod`, `PinputConstants` and `JustIndexedWidgetBuilder`.
+- `onCompleted` is only called when the PIN is full and the cursor is at the end.
+- Programmatic text longer than `length` is cut to `length`.
+- Disabled input never takes the focus.
+
+**Fixed**
+
+- Showing an error with animations turned off no longer throws
+  ([#206](https://github.com/Tkko/Flutter_Pinput/issues/206)).
+- The hidden input now has a 16 px font, the size from which mobile Safari doesn't zoom the page on focus
+  ([#269](https://github.com/Tkko/Flutter_Pinput/issues/269)).
+- iOS SMS autofill keeps working after typing and deleting a digit
+  ([#198](https://github.com/Tkko/Flutter_Pinput/issues/198)).
+- Screen readers get the PIN once and the validation result of the field, and
+  announce the default error message.
+- Dragging the cursor with the iOS keyboard no longer moves it to an unsupported
+  position.
 
 #### 7.0.0 · 24/08/2026
 
