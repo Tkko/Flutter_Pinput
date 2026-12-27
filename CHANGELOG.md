@@ -1,4 +1,4 @@
-#### 8.0.0 · unreleased
+#### 8.0.0-beta.5 · 27/12/2026
 
 See the [migration guide](https://github.com/Tkko/Flutter_Pinput/blob/main/doc/migration/8.0.0.md)
 for before and after code. There is also a
@@ -50,6 +50,8 @@ for before and after code. There is also a
 - Grouped parameters: `cursor: PinCursor`, `obscuring: PinObscuring`,
   `animation: PinAnimation`, `layout: PinLayout` and `keyboard: PinKeyboard`.
   In `PinKeyboard`, `keyboardType` is `type` and `keyboardAppearance` is `appearance`.
+- `PinTheme` and `PinItemState` are `final` classes, like the new configuration classes,
+  so an app can't extend or implement them.
 - `errorTextStyle` can't be combined with `errorBuilder`, which ignored it.
 - `Pinput.builder(builder:)` became `Pinput(itemBuilder:)`, which can't be combined
   with `theme`.

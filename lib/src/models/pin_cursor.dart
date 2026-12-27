@@ -2,7 +2,7 @@ part of '../pinput.dart';
 
 /// Cursor shown by the default pin renderer.
 @immutable
-class PinCursor {
+final class PinCursor {
   const PinCursor._(
     this._type,
     this._child, [

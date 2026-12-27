@@ -25,7 +25,7 @@ enum PinItemStateType {
 
 /// A class that represents the state of a pin item.
 @immutable
-class PinItemState {
+final class PinItemState {
   /// Creates a new instance of [PinItemState].
   const PinItemState({
     required this.value,

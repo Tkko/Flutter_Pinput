@@ -2,7 +2,7 @@ part of '../pinput.dart';
 
 /// Keyboard and autofill settings of the hidden input behind the pins.
 @immutable
-class PinKeyboard {
+final class PinKeyboard {
   /// Creates a keyboard configuration.
   const PinKeyboard({
     this.type = TextInputType.number,

@@ -2,7 +2,7 @@ part of '../pinput.dart';
 
 /// How the pins and the error content are laid out.
 @immutable
-class PinLayout {
+final class PinLayout {
   /// Creates a layout configuration.
   const PinLayout({
     this.mainAxisAlignment = MainAxisAlignment.center,
@@ -12,6 +12,10 @@ class PinLayout {
     this.textDirection,
   }) : assert(spacing == null || spacing >= 0),
        assert(
+         crossAxisAlignment != CrossAxisAlignment.baseline,
+         'The pins and the error content have no common baseline',
+       ),
+       assert(
          spacing == null || separatorBuilder == null,
          'Use either spacing or separatorBuilder',
        );
@@ -19,7 +23,9 @@ class PinLayout {
   /// Defines how the pins are placed inside the [Row].
   final MainAxisAlignment mainAxisAlignment;
 
-  /// Defines how the pins and the error content are placed inside the [Column].
+  /// Defines how the pins and the error content are placed inside the [Column],
+  /// so it moves them horizontally. [CrossAxisAlignment.baseline] is not
+  /// supported.
   final CrossAxisAlignment crossAxisAlignment;
 
   /// Horizontal space between pins. Defaults to 8 when both this and

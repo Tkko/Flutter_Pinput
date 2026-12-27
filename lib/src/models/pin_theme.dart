@@ -6,7 +6,7 @@ typedef PinThemeResolver = PinTheme Function(PinItemState item);
 
 /// Theme of the individual pin items for each [PinItemStateType].
 @immutable
-class PinTheme {
+final class PinTheme {
   /// width of each [Pinput] field
   final double? width;
 

@@ -3,7 +3,7 @@ part of '../pinput.dart';
 /// Content transition for individual pins, plus the [duration] and [curve]
 /// shared by the content transition, decoration changes and error layout.
 @immutable
-class PinAnimation {
+final class PinAnimation {
   const PinAnimation._(
     this._type,
     this.duration,

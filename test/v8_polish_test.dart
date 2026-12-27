@@ -435,4 +435,16 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(PinTheme.defaults.textStyle!.fontSize, 20);
   });
+
+  test('PinLayout rejects a baseline alignment', () {
+    for (final alignment in CrossAxisAlignment.values) {
+      PinLayout build() => PinLayout(crossAxisAlignment: alignment);
+      expect(
+        build,
+        alignment == CrossAxisAlignment.baseline
+            ? throwsAssertionError
+            : returnsNormally,
+      );
+    }
+  });
 }
