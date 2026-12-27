@@ -253,6 +253,7 @@ class DefaultPinThemes extends InheritedTheme {
 ///
 /// To share a look, keep a [PinThemes] in a variable or provide it with
 /// [DefaultPinThemes].
+@immutable
 sealed class PinThemes {
   const PinThemes._();
 

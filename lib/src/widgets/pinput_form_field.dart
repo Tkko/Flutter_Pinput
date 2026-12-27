@@ -27,6 +27,9 @@ part of '../pinput.dart';
 class PinputFormField extends FormField<String> {
   /// Creates a [FormField] that contains a [Pinput].
   ///
+  /// [onCompleted] is also called when [validator] returns an error, so check
+  /// the PIN before you submit it from there.
+  ///
   /// Set either [controller] or [initialValue]. With a [controller], its text at
   /// the time the field is created is the initial value.
   ///
@@ -74,7 +77,17 @@ class PinputFormField extends FormField<String> {
     EditableTextContextMenuBuilder? contextMenuBuilder =
         Pinput._defaultContextMenuBuilder,
     super.key,
-  }) : assert(
+  }) : assert(length > 0),
+       assert(
+         itemBuilder == null || theme == null,
+         'theme is not used with itemBuilder, style the pins in the builder',
+       ),
+       assert(
+         errorBuilder == null || errorTextStyle == null,
+         'errorTextStyle is not used with errorBuilder, style the text in the '
+         'builder',
+       ),
+       assert(
          controller == null || initialValue == null,
          'Set the initial value on the controller',
        ),

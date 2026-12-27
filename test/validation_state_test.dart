@@ -150,7 +150,6 @@ void main() {
         Pinput(
           controller: controller,
           validationState: const PinValidationState.invalid('Expired'),
-          errorTextStyle: const TextStyle(fontSize: 40),
           itemBuilder: (_, item) {
             items.add(item.type);
             return Text(item.value);

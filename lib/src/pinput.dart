@@ -106,6 +106,11 @@ class Pinput extends StatefulWidget {
        assert(
          itemBuilder == null || theme == null,
          'theme is not used with itemBuilder, style the pins in the builder',
+       ),
+       assert(
+         errorBuilder == null || errorTextStyle == null,
+         'errorTextStyle is not used with errorBuilder, style the text in the '
+         'builder',
        );
 
   /// Themes of the pin items per state, see [PinThemes].
@@ -260,8 +265,8 @@ class Pinput extends StatefulWidget {
   /// This state never changes text, focus or [inputMode].
   final PinValidationState validationState;
 
-  /// Merged over the style of the default error text. Ignored when
-  /// [errorBuilder] is supplied.
+  /// Merged over the style of the default error text. Must be null when
+  /// [errorBuilder] is set.
   final TextStyle? errorTextStyle;
 
   /// Replaces the default error content when [validationState] is invalid.

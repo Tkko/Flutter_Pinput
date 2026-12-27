@@ -193,6 +193,18 @@ void main() {
     );
   });
 
+  testWidgets('PinKeyboard.appearance overrides the app brightness', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      const Pinput(keyboard: PinKeyboard(appearance: Brightness.dark)),
+    );
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).keyboardAppearance,
+      Brightness.dark,
+    );
+  });
+
   group('PinputFormField', () {
     testWidgets('a shorter length is not a user edit', (tester) async {
       final controller = newController('123456');

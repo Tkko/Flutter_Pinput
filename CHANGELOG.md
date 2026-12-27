@@ -49,6 +49,8 @@ for before and after code. There is also a
 - `enabled`, `readOnly` and `useNativeKeyboard` became `inputMode: PinInputMode`.
 - Grouped parameters: `cursor: PinCursor`, `obscuring: PinObscuring`,
   `animation: PinAnimation`, `layout: PinLayout` and `keyboard: PinKeyboard`.
+  In `PinKeyboard`, `keyboardType` is `type` and `keyboardAppearance` is `appearance`.
+- `errorTextStyle` can't be combined with `errorBuilder`, which ignored it.
 - `Pinput.builder(builder:)` became `Pinput(itemBuilder:)`, which can't be combined
   with `theme`.
 - Removed `validator`, `pinputAutovalidateMode`, `errorText`, `forceErrorState` and

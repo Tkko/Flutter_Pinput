@@ -265,7 +265,7 @@ Run synchronous or asynchronous validation in your app, using `onChanged`, `onCo
 
 - Pinput does not clear supplied feedback, run checks, or modify text or focus.
 - Pending and valid states add no loading or success visuals and don't disable editing. Use `inputMode: PinInputMode.readOnly` or `PinInputMode.disabled` explicitly when needed.
-- `errorTextStyle` is merged over the style of the default error text. `errorBuilder(context, message, pin)` replaces the default error widget and ignores `errorTextStyle`. Both work in `Pinput`, including with `itemBuilder`.
+- `errorTextStyle` is merged over the style of the default error text. `errorBuilder(context, message, pin)` replaces the default error widget, so the two can't be combined. Both work in `Pinput`, including with `itemBuilder`.
 - The message of `invalid()` is optional: without it, error styling applies with no default text or error padding. An `errorBuilder` still runs with a null message, so it can supply its own localized text.
 - The `validating()` factory uses the `PinValidationValidating` subtype for pattern matching. `PinAnimation` and `PinObscuring` support value equality, and custom masking widgets use normal widget equality.
 - For a runnable async example, open **Async example** in the default example app, or the **Async validation** tab in the demo gallery. Enter `2222` for success. See [`AsyncValidationExample`](example/lib/demo/async_validation_example.dart).
@@ -300,6 +300,7 @@ formKey.currentState!.reset(); // also clears the pins
 ```
 
 - Without an `autovalidateMode`, the PIN is validated when it is completed or submitted, and the error disappears on the next edit. If you clear the pins in `onCompleted`, the error stays until the user types.
+- `onCompleted` is called for every completed PIN, also when `validator` returns an error. The validator has already run, so check the result before you submit the PIN: `if (fieldKey.currentState!.isValid) submit(pin);`, where `fieldKey` is a `GlobalKey<FormFieldState<String>>`.
 - With an `autovalidateMode` it works as in `TextFormField`. Pass `AutovalidateMode.disabled` to only validate with `validate()`.
 - Pass a `controller` or an `initialValue`, not both. Changes to the controller update the form value, and a reset restores the initial value in both without calling `onCompleted`.
 - `validator` is synchronous. Show the result of a server check with `forceErrorText`; `validationState` can only be `idle`, `validating` or `valid` here.
@@ -421,7 +422,7 @@ Set the controller's value in the `verificationCompleted` callback, see [SMS aut
 | `toolbarEnabled: false` | `enableInteractiveSelection: false`, or `contextMenuBuilder: null` |
 | `mainAxisAlignment`, `crossAxisAlignment`, `separatorBuilder` | `layout: PinLayout(…)`; `separatorBuilder` now takes `(context, index)`, and `spacing` sets a plain gap |
 | `errorBuilder: (message, pin)` | `errorBuilder: (context, message, pin)` |
-| `keyboardType`, `textCapitalization`, `textInputAction`, `keyboardAppearance`, `enableSuggestions`, `autofillHints` | `keyboard: PinKeyboard(…)`; `keyboardType` is now `type` |
+| `keyboardType`, `textCapitalization`, `textInputAction`, `keyboardAppearance`, `enableSuggestions`, `autofillHints` | `keyboard: PinKeyboard(…)`; `keyboardType` is now `type`, `keyboardAppearance` is now `appearance` |
 | `Pinput.builder(builder:)` | `Pinput(itemBuilder:)` |
 | `PinItemStateType.submitted`, `.following`, `.initial` | `.filled`, `.empty`, and `PinThemes(base:)` |
 | `controller.length`, `.append(…)`, `.delete()` | `controller.pinLength`, `.appendPin(…)`, `.deleteLastPin()` |

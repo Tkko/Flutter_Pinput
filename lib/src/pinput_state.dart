@@ -605,7 +605,7 @@ class _PinputState extends State<Pinput>
           readOnly: _isEffectivelyReadOnly,
           selectionControls: _pinputSelectionControls,
           keyboardAppearance:
-              widget.keyboard.keyboardAppearance ??
+              widget.keyboard.appearance ??
               (_isDarkContext(context) ? Brightness.dark : Brightness.light),
         ),
       ),
