@@ -80,7 +80,7 @@ void main() {
         length: length,
         focusNode: focusNode,
         theme: PinThemes(
-          fallback: defaultTheme,
+          base: defaultTheme,
           focused: focusedTheme,
           filled: submittedTheme,
           empty: followingTheme,
@@ -147,7 +147,7 @@ void main() {
       Pinput(
         focusNode: focusNode,
         autofocus: true,
-        theme: PinThemes(fallback: defaultTheme, focused: focusedTheme),
+        theme: PinThemes(base: defaultTheme, focused: focusedTheme),
       ),
     );
 

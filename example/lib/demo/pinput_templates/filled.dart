@@ -50,7 +50,7 @@ class _FilledState extends State<Filled> {
               Container(height: 64, width: 1, color: Colors.white),
         ),
         theme: PinThemes(
-          fallback: defaultPinTheme,
+          base: defaultPinTheme,
           focused: PinTheme(
             decoration: const BoxDecoration(
               color: Color.fromRGBO(124, 102, 152, 1),

@@ -17,7 +17,7 @@ sealed class PinValidationState {
   /// Validation failed. Applies the error pin theme with an optional [message].
   ///
   /// Without a message, only error styling is shown unless an error builder
-  /// provides custom content. With a custom `fallback` theme, set
+  /// provides custom content. With a custom `base` theme, set
   /// `PinThemes(error: …)` as well, otherwise the pins don't change.
   const factory PinValidationState.invalid([String? message]) =
       PinValidationInvalid;

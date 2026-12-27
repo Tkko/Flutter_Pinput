@@ -33,6 +33,7 @@ class PinItemState {
     required this.type,
     this.isFocused = false,
     this.showCursor = false,
+    this.validation = const PinValidationState.idle(),
   });
 
   /// The value of the individual pin item.
@@ -52,12 +53,16 @@ class PinItemState {
   /// every pin once the cursor moves past the last pin of a full PIN.
   final bool showCursor;
 
+  /// The app-supplied validation state of the whole PIN, for example to style
+  /// the pins while a check is running.
+  final PinValidationState validation;
+
   /// Whether this pin holds a value.
   bool get isFilled => value.isNotEmpty;
 
   @override
   String toString() =>
-      'PinItemState(value: $value, index: $index, type: $type, isFocused: $isFocused, showCursor: $showCursor)';
+      'PinItemState(value: $value, index: $index, type: $type, isFocused: $isFocused, showCursor: $showCursor, validation: $validation)';
 
   @override
   bool operator ==(Object other) =>
@@ -67,9 +72,17 @@ class PinItemState {
       index == other.index &&
       type == other.type &&
       isFocused == other.isFocused &&
-      showCursor == other.showCursor;
+      showCursor == other.showCursor &&
+      validation == other.validation;
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, value, index, type, isFocused, showCursor);
+  int get hashCode => Object.hash(
+    runtimeType,
+    value,
+    index,
+    type,
+    isFocused,
+    showCursor,
+    validation,
+  );
 }

@@ -13,7 +13,7 @@ class _PinItem extends StatelessWidget {
         state.widget.theme ??
         DefaultPinThemes.maybeOf(context) ??
         const PinThemes();
-    final pinTheme = themes.resolve(item, state.widget.validationState);
+    final pinTheme = themes.resolve(item);
     final duration = state._animationDuration(context);
 
     return state._wrapWithPinTap(

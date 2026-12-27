@@ -56,7 +56,7 @@ class _RoundedWithShadowState extends State<RoundedWithShadow> {
       controller: controller,
       focusNode: focusNode,
       theme: PinThemes(
-        fallback: defaultPinTheme,
+        base: defaultPinTheme,
         focused: PinTheme(
           decoration: BoxDecoration(
             color: Colors.white,

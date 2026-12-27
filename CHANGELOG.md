@@ -13,21 +13,24 @@ for before and after code. There is also a
   [#186](https://github.com/Tkko/Flutter_Pinput/issues/186),
   [#207](https://github.com/Tkko/Flutter_Pinput/issues/207)).
 - Added `PinputFormField` for validation in a `Form`, with `autovalidateMode`
-  ([#232](https://github.com/Tkko/Flutter_Pinput/issues/232)).
+  ([#232](https://github.com/Tkko/Flutter_Pinput/issues/232)). By default it validates
+  when the PIN is completed or submitted, also without a `Form`.
 - Added `validationState`, an app-owned `PinValidationState`: `idle`, `validating`,
   `valid` or `invalid(message)`. It also covers asynchronous checks
   ([#189](https://github.com/Tkko/Flutter_Pinput/issues/189)).
 - `PinTheme` accepts any `Decoration`, for example a `ShapeDecoration`
   ([#177](https://github.com/Tkko/Flutter_Pinput/issues/177)), and has `merge`, `lerp`
   and value equality.
-- Added `DefaultPinThemes` to style every `Pinput` below it.
+- Added `DefaultPinThemes` to style every `Pinput` below it, also in dialogs.
+- Formatted codes such as `123-456` can be pasted: with the number keyboard and no
+  `inputFormatters`, whitespace and dashes are removed.
 - Added `revealDuration` to `PinObscuring`, which shows a typed pin for a moment before
   masking it ([#68](https://github.com/Tkko/Flutter_Pinput/issues/68)).
 - Added `spacing` and `textDirection` to `PinLayout`
   ([#209](https://github.com/Tkko/Flutter_Pinput/issues/209)).
 - Added `PinAnimation.custom`, `PinCursor.blinking(blinkDuration:)`,
-  `Pinput.semanticsLabel`, and `isFocused`, `isFilled` and `showCursor` on
-  `PinItemState`.
+  `Pinput.semanticsLabel`, and `isFocused`, `isFilled`, `showCursor` and
+  `validation` on `PinItemState`.
 - `MediaQuery.disableAnimations` is respected by the pin animations and the cursor.
 - On iOS, tapping a focused `Pinput` toggles the context menu, like `TextField`
   ([#235](https://github.com/Tkko/Flutter_Pinput/issues/235)).
@@ -39,7 +42,7 @@ for before and after code. There is also a
   The default context menu is a neutral toolbar; pass `contextMenuBuilder` for a
   native one.
 - The six `...PinTheme` parameters became `theme: PinThemes(...)`. State themes are
-  merged over `fallback`.
+  merged over `base`.
   `preFilledWidget` and `pinContentAlignment` became `PinTheme.placeholder` and
   `PinTheme.alignment`. Removed `PinTheme.apply`, `copyDecorationWith` and
   `copyBorderWith`.
@@ -56,10 +59,12 @@ for before and after code. There is also a
   `appendPin` and `deleteLastPin`, and count user-perceived characters. `appendPin`
   doesn't take the length.
 - `length` defaults to 6 instead of 4.
+- `errorTextStyle` is merged over the default error style.
+- The built-in digits are 20 px.
 - `errorBuilder` and `separatorBuilder` receive a `BuildContext`.
 - Renamed `hapticFeedbackType` to `hapticFeedback`, `PinputErrorBuilder` to
   `PinErrorBuilder`, and `PinItemStateType.submitted`/`following` to `filled`/`empty`.
-- Removed `toolbarEnabled`, `onClipboardFound`, `onAppPrivateCommand`,
+- Removed `selectionControls`, `toolbarEnabled`, `onClipboardFound`, `onAppPrivateCommand`,
   `enableIMEPersonalizedLearning`, `PinItemStateType.initial`,
   `AndroidSmsAutofillMethod`, `PinputConstants` and `JustIndexedWidgetBuilder`.
 - `onCompleted` is only called when the PIN is full and the cursor is at the end.

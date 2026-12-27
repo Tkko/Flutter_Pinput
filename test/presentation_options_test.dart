@@ -292,53 +292,53 @@ void main() {
     const base = PinTheme(width: 1);
     const focused = PinTheme(width: 2);
 
-    PinItemState item(PinItemStateType type) =>
-        PinItemState(value: '', index: 0, type: type);
     const idle = PinValidationState.idle();
+    PinItemState item(
+      PinItemStateType type, [
+      PinValidationState validation = idle,
+    ]) => PinItemState(value: '', index: 0, type: type, validation: validation);
 
-    test('named parameters fall back to the fallback theme', () {
-      const themes = PinThemes(fallback: base, focused: focused);
-      expect(themes.resolve(item(PinItemStateType.focused), idle).width, 2);
-      expect(themes.resolve(item(PinItemStateType.error), idle), base);
+    test('named parameters fall back to the base theme', () {
+      const themes = PinThemes(base: base, focused: focused);
+      expect(themes.resolve(item(PinItemStateType.focused)).width, 2);
+      expect(themes.resolve(item(PinItemStateType.error)), base);
     });
 
-    test('state themes are merged over the fallback theme', () {
+    test('state themes are merged over the base theme', () {
       const themes = PinThemes(
-        fallback: PinTheme(width: 1, alignment: Alignment.bottomCenter),
+        base: PinTheme(width: 1, alignment: Alignment.bottomCenter),
         focused: PinTheme(height: 3),
       );
-      final resolved = themes.resolve(item(PinItemStateType.focused), idle);
+      final resolved = themes.resolve(item(PinItemStateType.focused));
       expect(resolved.height, 3);
       expect(resolved.width, 1);
       expect(resolved.alignment, Alignment.bottomCenter);
     });
 
-    test('state themes without a fallback keep the built-in look', () {
+    test('state themes without a base keep the built-in look', () {
       const themes = PinThemes(focused: PinTheme(width: 70));
-      final resolved = themes.resolve(item(PinItemStateType.focused), idle);
+      final resolved = themes.resolve(item(PinItemStateType.focused));
       expect(resolved.width, 70);
       expect(resolved.height, PinTheme.defaults.height);
       expect(
         resolved.decoration,
-        const PinThemes()
-            .resolve(item(PinItemStateType.focused), idle)
-            .decoration,
+        const PinThemes().resolve(item(PinItemStateType.focused)).decoration,
       );
     });
 
-    test('without an error theme the fallback is used unchanged', () {
-      const fallback = PinTheme(
+    test('without an error theme the base is used unchanged', () {
+      const bare = PinTheme(
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: Color(0xFF0000FF))),
         ),
       );
-      const themes = PinThemes(fallback: fallback);
-      expect(themes.resolve(item(PinItemStateType.error), idle), fallback);
+      const themes = PinThemes(base: bare);
+      expect(themes.resolve(item(PinItemStateType.error)), bare);
     });
 
     test('without any theme the built-in defaults are used', () {
       expect(
-        const PinThemes().resolve(item(PinItemStateType.empty), idle),
+        const PinThemes().resolve(item(PinItemStateType.empty)),
         PinTheme.defaults,
       );
     });
@@ -347,14 +347,14 @@ void main() {
       const valid = PinTheme(width: 7);
       const validating = PinTheme(width: 8);
       const themes = PinThemes(
-        fallback: base,
+        base: base,
         disabled: PinTheme(width: 9),
         error: PinTheme(width: 10),
         valid: valid,
         validating: validating,
       );
       PinTheme at(PinItemStateType t, PinValidationState v) =>
-          themes.resolve(item(t), v);
+          themes.resolve(item(t, v));
       const ok = PinValidationState.valid();
       const pending = PinValidationState.validating();
       expect(at(PinItemStateType.focused, ok), valid);
@@ -365,11 +365,10 @@ void main() {
     });
 
     test('unset valid theme leaves the normal look', () {
-      const themes = PinThemes(fallback: base, focused: focused);
+      const themes = PinThemes(base: base, focused: focused);
       expect(
         themes.resolve(
-          item(PinItemStateType.focused),
-          const PinValidationState.valid(),
+          item(PinItemStateType.focused, const PinValidationState.valid()),
         ),
         focused,
       );
@@ -377,22 +376,19 @@ void main() {
 
     test('all and resolveWith resolve per item', () {
       expect(
-        const PinThemes.all(
-          focused,
-        ).resolve(item(PinItemStateType.empty), idle),
+        const PinThemes.all(focused).resolve(item(PinItemStateType.empty)),
         focused,
       );
       final themes = PinThemes.resolveWith(
-        (item, validation) => item.index == 1 ? focused : base,
+        (item) => item.index == 1 ? focused : base,
       );
       expect(
         themes.resolve(
           const PinItemState(value: '', index: 1, type: PinItemStateType.empty),
-          idle,
         ),
         focused,
       );
-      expect(themes.resolve(item(PinItemStateType.filled), idle), base);
+      expect(themes.resolve(item(PinItemStateType.filled)), base);
     });
 
     test('PinTheme alignment copies correctly', () {
@@ -538,7 +534,7 @@ void main() {
         focusNode: focusNode,
         cursor: const PinCursor.hidden(),
         theme: const PinThemes(
-          fallback: PinTheme(width: 40, height: 40, decoration: box),
+          base: PinTheme(width: 40, height: 40, decoration: box),
           focused: PinTheme(decoration: shape),
         ),
       ),

@@ -62,7 +62,7 @@ void main() {
           length: 4,
           validationState: const PinValidationState.invalid('Incorrect code'),
           theme: PinThemes(
-            fallback: const PinTheme(
+            base: const PinTheme(
               decoration: BoxDecoration(color: Color(0xFF000000)),
             ),
             error: const PinTheme(
@@ -182,7 +182,9 @@ void main() {
       ),
     ]) {
       await tester.pumpApp(widget);
-      expect(tester.widget<Text>(find.text('Incorrect code')).style, style);
+      final used = tester.widget<Text>(find.text('Incorrect code')).style!;
+      expect(used.fontSize, style.fontSize);
+      expect(used.color, style.color);
     }
   });
 

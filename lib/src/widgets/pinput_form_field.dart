@@ -13,6 +13,13 @@ part of '../pinput.dart';
 /// )
 /// ```
 ///
+/// Without an [autovalidateMode], the PIN is validated when it is completed or
+/// submitted, before [Pinput.onCompleted] or [Pinput.onSubmitted] is called. The
+/// error disappears when the PIN is edited, but stays when it is cleared, so an
+/// app can empty the pins and keep the message. Any other [autovalidateMode]
+/// works as in a `TextFormField`; use [AutovalidateMode.disabled] to only
+/// validate with [FormFieldState.validate].
+///
 /// [validator] is synchronous. Show the result of an asynchronous check with
 /// [forceErrorText], or with [Pinput.validationState] on a plain [Pinput].
 ///
@@ -23,7 +30,9 @@ class PinputFormField extends FormField<String> {
   /// Set either [controller] or [initialValue]. With a [controller], its text at
   /// the time the field is created is the initial value.
   ///
-  /// [validationState] is shown while the field has no error.
+  /// [validationState] is shown while the field has no error. It can't be
+  /// [PinValidationState.invalid], because the [Form] would still count the field
+  /// as valid; use [forceErrorText] for that.
   PinputFormField({
     this.controller,
     String? initialValue,
@@ -55,8 +64,7 @@ class PinputFormField extends FormField<String> {
     HapticFeedbackType hapticFeedback = HapticFeedbackType.disabled,
     bool closeKeyboardWhenCompleted = true,
     PinKeyboard keyboard = const PinKeyboard(),
-    List<TextInputFormatter> inputFormatters = const [],
-    TextSelectionControls? selectionControls,
+    List<TextInputFormatter>? inputFormatters,
     MouseCursor? mouseCursor,
     PinValidationState validationState = const PinValidationState.idle(),
     PinErrorBuilder? errorBuilder,
@@ -70,12 +78,21 @@ class PinputFormField extends FormField<String> {
          controller == null || initialValue == null,
          'Set the initial value on the controller',
        ),
+       assert(
+         validationState is! PinValidationInvalid,
+         'Use forceErrorText to show an error in a PinputFormField',
+       ),
+       _validatesOnCompletion = autovalidateMode == null,
        super(
          initialValue: controller?.text ?? initialValue ?? '',
          enabled: inputMode != PinInputMode.disabled,
          builder: (field) {
            final state = field as _PinputFormFieldState;
            final errorText = state.errorText;
+           final validates =
+               autovalidateMode == null &&
+               validator != null &&
+               inputMode != PinInputMode.disabled;
            return UnmanagedRestorationScope(
              bucket: state.bucket,
              child: Pinput(
@@ -88,8 +105,18 @@ class PinputFormField extends FormField<String> {
                theme: theme,
                itemBuilder: itemBuilder,
                onChanged: onChanged,
-               onCompleted: onCompleted,
-               onSubmitted: onSubmitted,
+               onCompleted: validates
+                   ? (pin) {
+                       state.validate();
+                       onCompleted?.call(pin);
+                     }
+                   : onCompleted,
+               onSubmitted: validates
+                   ? (pin) {
+                       state.validate();
+                       onSubmitted?.call(pin);
+                     }
+                   : onSubmitted,
                onTap: onTap,
                onLongPress: onLongPress,
                onTapOutside: onTapOutside,
@@ -107,7 +134,6 @@ class PinputFormField extends FormField<String> {
                closeKeyboardWhenCompleted: closeKeyboardWhenCompleted,
                keyboard: keyboard,
                inputFormatters: inputFormatters,
-               selectionControls: selectionControls,
                mouseCursor: mouseCursor,
                errorBuilder: errorBuilder,
                errorTextStyle: errorTextStyle,
@@ -124,6 +150,9 @@ class PinputFormField extends FormField<String> {
 
   /// See [Pinput.length].
   final int length;
+
+  /// Whether [autovalidateMode] was omitted.
+  final bool _validatesOnCompletion;
 
   @override
   FormFieldState<String> createState() => _PinputFormFieldState();
@@ -227,8 +256,26 @@ class _PinputFormFieldState extends FormFieldState<String> {
   void _handleControllerChanged() {
     final text = _effectiveController.text;
     // Pinput cuts longer text right after this, which runs the listener again.
-    if (text != value && _cut(text) == text) didChange(text);
+    if (text == value || _cut(text) != text) return;
+    if (text.isNotEmpty && _clearsErrorOnEdit) {
+      // Set first, so Form.onChanged sees the new value.
+      setValue(text);
+      clearError();
+    }
+    didChange(text);
   }
+
+  /// A form that validates while the user types updates the error itself.
+  bool get _clearsErrorOnEdit =>
+      hasError &&
+      _field._validatesOnCompletion &&
+      _field.forceErrorText == null &&
+      switch (Form.maybeOf(context)?.widget.autovalidateMode) {
+        null || AutovalidateMode.disabled || AutovalidateMode.onUnfocus => true,
+        AutovalidateMode.always ||
+        AutovalidateMode.onUserInteraction ||
+        AutovalidateMode.onUserInteractionIfError => false,
+      };
 
   void _createLocalController(TextEditingValue value) {
     _controller = RestorableTextEditingController.fromValue(value)

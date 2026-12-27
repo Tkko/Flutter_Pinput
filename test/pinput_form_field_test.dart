@@ -44,7 +44,6 @@ void main() {
       ),
     );
     await type(tester, '1111');
-    expect(find.text('Incorrect code'), findsNothing);
     expect(form.currentState!.validate(), isFalse);
     await tester.pumpAndSettle();
     expect(find.text('Incorrect code'), findsOneWidget);
@@ -274,7 +273,7 @@ void main() {
     Widget onMenu(BuildContext _, EditableTextState _) => const SizedBox();
     final expected = Pinput(
       length: 5,
-      theme: const PinThemes(fallback: PinTheme(width: 9)),
+      theme: const PinThemes(base: PinTheme(width: 9)),
       onChanged: onText,
       onCompleted: onText,
       onSubmitted: onText,

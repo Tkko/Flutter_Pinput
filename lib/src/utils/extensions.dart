@@ -40,3 +40,11 @@ extension PinputControllerExt on TextEditingController {
     selection = TextSelection.collapsed(offset: text.length);
   }
 }
+
+/// Whether [context] is in a dark part of the app. Pinput doesn't depend on a
+/// design system, so the text color is the only hint about the app theme.
+bool _isDarkContext(BuildContext context) {
+  final textColor = DefaultTextStyle.of(context).style.color;
+  if (textColor != null) return textColor.computeLuminance() > 0.5;
+  return MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark;
+}

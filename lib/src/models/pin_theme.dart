@@ -1,9 +1,8 @@
 part of '../pinput.dart';
 
-/// Resolves the [PinTheme] of a pin item from the item (its index, value and
-/// state) and the app-supplied validation state.
-typedef PinThemeResolver =
-    PinTheme Function(PinItemState item, PinValidationState validation);
+/// Resolves the [PinTheme] of a pin item from the item: its index, value, state
+/// and [PinItemState.validation].
+typedef PinThemeResolver = PinTheme Function(PinItemState item);
 
 /// Theme of the individual pin items for each [PinItemStateType].
 @immutable
@@ -62,28 +61,31 @@ class PinTheme {
   static const defaults = PinTheme(
     width: 56,
     height: 60,
-    textStyle: TextStyle(),
+    textStyle: TextStyle(fontSize: 20),
     decoration: _PinputConstants._defaultPinputDecoration,
   );
 
   static const _defaultFocused = PinTheme(
     width: 56,
     height: 60,
-    textStyle: TextStyle(),
+    textStyle: TextStyle(fontSize: 20),
     decoration: _PinputConstants._defaultFocusedDecoration,
   );
 
   static const _defaultDisabled = PinTheme(
     width: 56,
     height: 60,
-    textStyle: TextStyle(color: _PinputConstants._defaultDisabledTextColor),
+    textStyle: TextStyle(
+      fontSize: 20,
+      color: _PinputConstants._defaultDisabledTextColor,
+    ),
     decoration: _PinputConstants._defaultDisabledDecoration,
   );
 
   static const _defaultError = PinTheme(
     width: 56,
     height: 60,
-    textStyle: TextStyle(),
+    textStyle: TextStyle(fontSize: 20),
     decoration: _PinputConstants._defaultErrorDecoration,
   );
 
@@ -195,7 +197,11 @@ class PinTheme {
 
 /// Provides the [PinThemes] of every descendant [Pinput] that has no
 /// [Pinput.theme], so an app can style its pins in one place.
-class DefaultPinThemes extends InheritedWidget {
+///
+/// Dialogs, bottom sheets and menus opened below it use the same themes. A new
+/// page does not, so put it in the `builder` of the app widget to style every
+/// page.
+class DefaultPinThemes extends InheritedTheme {
   /// Creates a widget that provides [themes] to its descendants.
   const DefaultPinThemes({
     required this.themes,
@@ -209,6 +215,10 @@ class DefaultPinThemes extends InheritedWidget {
   /// The closest [themes] above [context], or null if there is none.
   static PinThemes? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DefaultPinThemes>()?.themes;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) =>
+      DefaultPinThemes(themes: themes, child: child);
 
   @override
   bool updateShouldNotify(DefaultPinThemes oldWidget) =>
@@ -225,13 +235,13 @@ class DefaultPinThemes extends InheritedWidget {
 /// ```dart
 /// Pinput(
 ///   theme: PinThemes(
-///     fallback: base,
+///     base: base,
 ///     focused: PinTheme(decoration: focusedDecoration),
 ///   ),
 /// )
 ///
 /// Pinput(
-///   theme: PinThemes.resolveWith((item, validation) => switch (item.type) {
+///   theme: PinThemes.resolveWith((item) => switch (item.type) {
 ///     PinItemStateType.focused => focused,
 ///     PinItemStateType.filled => base,
 ///     PinItemStateType.empty => base,
@@ -241,20 +251,21 @@ class DefaultPinThemes extends InheritedWidget {
 /// )
 /// ```
 ///
-/// Implement this class to share a theme as your own type; only [resolve] is
-/// required.
-// ignore: one_member_abstracts
-abstract class PinThemes {
-  /// Abstract const constructor for subclasses.
+/// To share a look, keep a [PinThemes] in a variable or provide it with
+/// [DefaultPinThemes].
+sealed class PinThemes {
   const PinThemes._();
 
-  /// Uses [fallback] for every state, with the theme of the current state merged
+  /// Uses [base] for every state, with the theme of the current state merged
   /// on top. A state theme only needs the properties that differ, see
   /// [PinTheme.merge].
   ///
-  /// Without a [fallback] the built-in look is used, which marks the focused,
-  /// disabled and error states. With a [fallback], a state without its own theme
-  /// looks like the fallback, so set [error] to make the pins show
+  /// A [base] replaces the built-in look, including its size. Use
+  /// `PinTheme.defaults.copyWith(...)` to change only a part of it.
+  ///
+  /// Without a [base] the built-in look is used, which marks the focused,
+  /// disabled and error states. With a [base], a state without its own theme
+  /// looks like the base, so set [error] to make the pins show
   /// [PinValidationState.invalid].
   ///
   /// [valid] and [validating] are merged on top of the state theme of every pin
@@ -262,7 +273,7 @@ abstract class PinThemes {
   /// [PinValidationState.valid] or [PinValidationState.validating]. When they
   /// are null, validation does not change the look of the pins.
   const factory PinThemes({
-    PinTheme? fallback,
+    PinTheme? base,
     PinTheme? focused,
     PinTheme? filled,
     PinTheme? empty,
@@ -282,8 +293,8 @@ abstract class PinThemes {
   /// change the look of the pins.
   const factory PinThemes.all(PinTheme theme) = _PinThemesAll;
 
-  /// Returns the theme for [item] under the current [validation] state.
-  PinTheme resolve(PinItemState item, PinValidationState validation);
+  /// Returns the theme for [item].
+  PinTheme resolve(PinItemState item);
 }
 
 class _PinThemesResolveWith extends PinThemes {
@@ -292,8 +303,7 @@ class _PinThemesResolveWith extends PinThemes {
   final PinThemeResolver _callback;
 
   @override
-  PinTheme resolve(PinItemState item, PinValidationState validation) =>
-      _callback(item, validation);
+  PinTheme resolve(PinItemState item) => _callback(item);
 
   @override
   String toString() => 'PinThemes.resolveWith(...)';
@@ -305,7 +315,7 @@ class _PinThemesAll extends PinThemes {
   final PinTheme _theme;
 
   @override
-  PinTheme resolve(PinItemState item, PinValidationState validation) => _theme;
+  PinTheme resolve(PinItemState item) => _theme;
 
   @override
   bool operator ==(Object other) =>
@@ -322,7 +332,7 @@ class _PinThemesAll extends PinThemes {
 
 class _PinThemesNamed extends PinThemes {
   const _PinThemesNamed({
-    this.fallback,
+    this.base,
     this.focused,
     this.filled,
     this.empty,
@@ -332,7 +342,7 @@ class _PinThemesNamed extends PinThemes {
     this.validating,
   }) : super._();
 
-  final PinTheme? fallback;
+  final PinTheme? base;
   final PinTheme? focused;
   final PinTheme? filled;
   final PinTheme? empty;
@@ -342,20 +352,19 @@ class _PinThemesNamed extends PinThemes {
   final PinTheme? validating;
 
   @override
-  PinTheme resolve(PinItemState item, PinValidationState validation) {
+  PinTheme resolve(PinItemState item) {
     final theme = switch (item.type) {
-      PinItemStateType.focused => (fallback ?? PinTheme._defaultFocused).merge(
+      PinItemStateType.focused => (base ?? PinTheme._defaultFocused).merge(
         focused,
       ),
-      PinItemStateType.filled => (fallback ?? PinTheme.defaults).merge(filled),
-      PinItemStateType.empty => (fallback ?? PinTheme.defaults).merge(empty),
-      PinItemStateType.disabled =>
-        (fallback ?? PinTheme._defaultDisabled).merge(disabled),
-      PinItemStateType.error => (fallback ?? PinTheme._defaultError).merge(
-        error,
+      PinItemStateType.filled => (base ?? PinTheme.defaults).merge(filled),
+      PinItemStateType.empty => (base ?? PinTheme.defaults).merge(empty),
+      PinItemStateType.disabled => (base ?? PinTheme._defaultDisabled).merge(
+        disabled,
       ),
+      PinItemStateType.error => (base ?? PinTheme._defaultError).merge(error),
     };
-    return switch ((item.type, validation)) {
+    return switch ((item.type, item.validation)) {
       (PinItemStateType.disabled || PinItemStateType.error, _) => theme,
       (_, PinValidationValid()) => theme.merge(valid),
       (_, PinValidationValidating()) => theme.merge(validating),
@@ -367,7 +376,7 @@ class _PinThemesNamed extends PinThemes {
   bool operator ==(Object other) =>
       other is _PinThemesNamed &&
       runtimeType == other.runtimeType &&
-      fallback == other.fallback &&
+      base == other.base &&
       focused == other.focused &&
       filled == other.filled &&
       empty == other.empty &&
@@ -379,7 +388,7 @@ class _PinThemesNamed extends PinThemes {
   @override
   int get hashCode => Object.hash(
     runtimeType,
-    fallback,
+    base,
     focused,
     filled,
     empty,
@@ -391,5 +400,5 @@ class _PinThemesNamed extends PinThemes {
 
   @override
   String toString() =>
-      'PinThemes(fallback: $fallback, focused: $focused, filled: $filled, empty: $empty, disabled: $disabled, error: $error, valid: $valid, validating: $validating)';
+      'PinThemes(base: $base, focused: $focused, filled: $filled, empty: $empty, disabled: $disabled, error: $error, valid: $valid, validating: $validating)';
 }

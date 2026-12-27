@@ -102,7 +102,7 @@ void main() {
           focusNode: focusNode,
           length: 4,
           theme: PinThemes(
-            fallback: defaultTheme,
+            base: defaultTheme,
             focused: focusedTheme,
             filled: submittedTheme,
           ),
@@ -719,7 +719,7 @@ void main() {
           controller: controller,
           focusNode: focusNode,
           length: 4,
-          theme: PinThemes(fallback: base, focused: focused),
+          theme: PinThemes(base: base, focused: focused),
 
           closeKeyboardWhenCompleted: false,
         ),

@@ -1,5 +1,11 @@
 part of '../pinput.dart';
 
+/// Removes whitespace and dashes, so formatted codes can be pasted. Doesn't
+/// filter by digits, since those can be in any script.
+final _separatorFormatter = FilteringTextInputFormatter.deny(
+  RegExp(r'[\s\-\u2010-\u2015]'),
+);
+
 class _PinOverwriteTextInputFormatter extends TextInputFormatter {
   final _PinputState state;
   const _PinOverwriteTextInputFormatter(this.state);
