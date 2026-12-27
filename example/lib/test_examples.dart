@@ -108,7 +108,7 @@ class HeightExample extends StatelessWidget {
     return Pinput(
       length: 6,
       theme: PinThemes(
-        fallback: defaultPinTheme,
+        base: defaultPinTheme,
         focused: PinTheme(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5.0),

@@ -96,7 +96,8 @@ class _PinputState extends State<Pinput>
   }
 
   TextEditingValue _insertPinText(String text, int index) {
-    if (index == widget.length && _firstEmptySlotIndex == widget.length) {
+    // Past the last pin there is nothing to type into, also when a gap is left.
+    if (index >= widget.length) {
       return _editingValueForSlot(index);
     }
     var currentSlot = index.clamp(0, widget.length - 1);
@@ -293,8 +294,13 @@ class _PinputState extends State<Pinput>
   }
 
   void _onChanged(String pin) {
+    final restoringValue = _formRestoringValue;
+    // The form field reports this value itself, once its error is gone.
+    if (pin == restoringValue) return;
     widget.onChanged?.call(pin);
-    if (_completed && !_isFormReset) {
+    // onChanged can set another text, which has already been reported.
+    if (!mounted || pin != this.pin) return;
+    if (_completed && restoringValue == null) {
       // While the user edits a pin in the middle, the PIN is only "completed"
       // once the cursor reaches the end, so auto-submitting apps never receive
       // a half-edited code.
@@ -304,13 +310,10 @@ class _PinputState extends State<Pinput>
     }
   }
 
-  /// Whether the text changes because a [PinputFormField] restores its initial
-  /// value, which must not submit the PIN again.
-  bool get _isFormReset =>
-      context
-          .findAncestorStateOfType<_PinputFormFieldState>()
-          ?._isRestoringInitialValue ??
-      false;
+  /// The initial value that a [PinputFormField] is restoring, or null. A reset
+  /// must not submit the PIN again.
+  String? get _formRestoringValue =>
+      context.findAncestorStateOfType<_PinputFormFieldState>()?._restoringValue;
 
   void _maybeCloseKeyboard() {
     if (widget.closeKeyboardWhenCompleted && selectedIndex == widget.length) {
@@ -533,7 +536,12 @@ class _PinputState extends State<Pinput>
 
   Widget _buildEditable() {
     final formatters = <TextInputFormatter>[
-      ...widget.inputFormatters,
+      _RejectingTextInputFormatter([
+        ...?widget.inputFormatters,
+        if (widget.inputFormatters == null &&
+            widget.keyboard.type == TextInputType.number)
+          _separatorFormatter,
+      ]),
       if (widget.editMode != PinEditMode.none)
         _PinOverwriteTextInputFormatter(this),
       LengthLimitingTextInputFormatter(
@@ -562,7 +570,9 @@ class _PinputState extends State<Pinput>
           rendererIgnoresPointer: true,
           enableInteractiveSelection: widget.enableInteractiveSelection,
           enableIMEPersonalizedLearning: false,
-          textInputAction: widget.keyboard.textInputAction,
+          // EditableText defaults to a newline for TextInputType.multiline.
+          textInputAction:
+              widget.keyboard.textInputAction ?? TextInputAction.done,
           textCapitalization: widget.keyboard.textCapitalization,
           selectionColor: _PinputConstants._transparent,
           keyboardType: widget.keyboard.type,
@@ -591,12 +601,10 @@ class _PinputState extends State<Pinput>
           onSelectionChanged: _handleSelectionChanged,
           onSelectionHandleTapped: _handleSelectionHandleTapped,
           readOnly: _isEffectivelyReadOnly,
-          selectionControls:
-              widget.selectionControls ?? _pinputSelectionControls,
+          selectionControls: _pinputSelectionControls,
           keyboardAppearance:
-              widget.keyboard.keyboardAppearance ??
-              MediaQuery.maybePlatformBrightnessOf(context) ??
-              Brightness.light,
+              widget.keyboard.appearance ??
+              (_isDarkContext(context) ? Brightness.dark : Brightness.light),
         ),
       ),
     );
@@ -613,7 +621,10 @@ class _PinputState extends State<Pinput>
 
   MouseCursor get _effectiveMouseCursor {
     return WidgetStateProperty.resolveAs<MouseCursor>(
-      widget.mouseCursor ?? SystemMouseCursors.text,
+      widget.mouseCursor ??
+          (_useNativeKeyboard
+              ? WidgetStateMouseCursor.textable
+              : SystemMouseCursors.basic),
       <WidgetState>{
         if (!isEnabled) WidgetState.disabled,
         if (_isHovering) WidgetState.hovered,
@@ -647,6 +658,7 @@ class _PinputState extends State<Pinput>
     type: _getState(index),
     isFocused: isEnabled && _isFocusedPin(index),
     showCursor: _isCursorAt(index),
+    validation: widget.validationState,
   );
 
   /// [PinAnimation.duration], unless the platform asks to reduce motion.
@@ -836,8 +848,7 @@ class _PinputState extends State<Pinput>
     }
 
     if (errorText != null) {
-      final isDark =
-          MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark;
+      final isDark = _isDarkContext(context);
       final defaultErrorStyle = TextStyle(
         color: isDark
             ? _PinputConstants._defaultDarkErrorColor
@@ -851,13 +862,35 @@ class _PinputState extends State<Pinput>
           liveRegion: true,
           child: Text(
             errorText,
-            style: widget.errorTextStyle ?? defaultErrorStyle,
+            style: defaultErrorStyle.merge(widget.errorTextStyle),
           ),
         ),
       );
     }
 
+    assert(_debugWarnInvisibleError());
     return const SizedBox.shrink();
+  }
+
+  bool _debugDidWarnInvisibleError = false;
+
+  /// Warns once when [PinValidationState.invalid] changes nothing on screen.
+  bool _debugWarnInvisibleError() {
+    if (_debugDidWarnInvisibleError || widget.itemBuilder != null) return true;
+    final themes =
+        widget.theme ??
+        context.getInheritedWidgetOfExactType<DefaultPinThemes>()?.themes;
+    if (themes is _PinThemesNamed &&
+        themes.base != null &&
+        themes.error == null) {
+      _debugDidWarnInvisibleError = true;
+      debugPrint(
+        'Pinput: validationState is invalid() without a message, and theme has '
+        'a base but no error theme, so the user sees no error. Set '
+        'PinThemes(error: ...), pass a message, or use errorBuilder.',
+      );
+    }
+    return true;
   }
 
   // AutofillClient implementation start.

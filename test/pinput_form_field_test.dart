@@ -44,7 +44,6 @@ void main() {
       ),
     );
     await type(tester, '1111');
-    expect(find.text('Incorrect code'), findsNothing);
     expect(form.currentState!.validate(), isFalse);
     await tester.pumpAndSettle();
     expect(find.text('Incorrect code'), findsOneWidget);
@@ -263,80 +262,117 @@ void main() {
     expect(pinput(tester).controller!.text, '123');
   });
 
-  testWidgets('forwards every Pinput parameter', (tester) async {
-    final focusNode = FocusNode();
-    addTearDown(focusNode.dispose);
-    void onText(String _) {}
-    void onVoid() {}
-    void onOutside(PointerDownEvent _) {}
-    void onUpOutside(PointerUpEvent _) {}
-    Widget onError(BuildContext _, String? _, String _) => const SizedBox();
-    Widget onMenu(BuildContext _, EditableTextState _) => const SizedBox();
-    final expected = Pinput(
-      length: 5,
-      theme: const PinThemes(fallback: PinTheme(width: 9)),
-      onChanged: onText,
-      onCompleted: onText,
-      onSubmitted: onText,
-      onTap: onVoid,
-      onLongPress: onVoid,
-      onTapOutside: onOutside,
-      onTapUpOutside: onUpOutside,
-      focusNode: focusNode,
-      layout: const PinLayout(spacing: 1),
-      animation: const PinAnimation.fade(),
-      inputMode: PinInputMode.readOnly,
-      obscuring: const PinObscuring(),
-      cursor: const PinCursor.hidden(),
-      editMode: PinEditMode.none,
-      enableInteractiveSelection: false,
-      hapticFeedback: HapticFeedbackType.vibrate,
-      closeKeyboardWhenCompleted: false,
-      keyboard: const PinKeyboard(type: TextInputType.text),
-      mouseCursor: SystemMouseCursors.click,
-      validationState: const PinValidationState.valid(),
-      errorBuilder: onError,
-      errorTextStyle: const TextStyle(fontSize: 3),
-      semanticsLabel: 'Code',
-      scrollPadding: EdgeInsets.zero,
-      contextMenuBuilder: onMenu,
+  // errorBuilder and errorTextStyle can't be combined.
+  for (final buildsError in [true, false]) {
+    testWidgets(
+      'forwards every Pinput parameter, ${buildsError ? 'errorBuilder' : 'errorTextStyle'}',
+      (tester) async {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        void onText(String _) {}
+        void onVoid() {}
+        void onOutside(PointerDownEvent _) {}
+        void onUpOutside(PointerUpEvent _) {}
+        Widget onError(BuildContext _, String? _, String _) => const SizedBox();
+        Widget onMenu(BuildContext _, EditableTextState _) => const SizedBox();
+        final expected = Pinput(
+          length: 5,
+          theme: const PinThemes(base: PinTheme(width: 9)),
+          onChanged: onText,
+          onCompleted: onText,
+          onSubmitted: onText,
+          onTap: onVoid,
+          onLongPress: onVoid,
+          onTapOutside: onOutside,
+          onTapUpOutside: onUpOutside,
+          focusNode: focusNode,
+          layout: const PinLayout(spacing: 1),
+          animation: const PinAnimation.fade(),
+          inputMode: PinInputMode.readOnly,
+          obscuring: const PinObscuring(),
+          cursor: const PinCursor.hidden(),
+          editMode: PinEditMode.none,
+          enableInteractiveSelection: false,
+          hapticFeedback: HapticFeedbackType.vibrate,
+          closeKeyboardWhenCompleted: false,
+          keyboard: const PinKeyboard(type: TextInputType.text),
+          mouseCursor: SystemMouseCursors.click,
+          validationState: const PinValidationState.valid(),
+          errorBuilder: buildsError ? onError : null,
+          errorTextStyle: buildsError ? null : const TextStyle(fontSize: 3),
+          semanticsLabel: 'Code',
+          scrollPadding: EdgeInsets.zero,
+          contextMenuBuilder: onMenu,
+        );
+        await tester.pumpApp(
+          PinputFormField(
+            length: expected.length,
+            theme: expected.theme,
+            onChanged: onText,
+            onCompleted: onText,
+            onSubmitted: onText,
+            onTap: onVoid,
+            onLongPress: onVoid,
+            onTapOutside: onOutside,
+            onTapUpOutside: onUpOutside,
+            focusNode: focusNode,
+            layout: expected.layout,
+            animation: expected.animation,
+            inputMode: expected.inputMode,
+            obscuring: expected.obscuring,
+            cursor: expected.cursor,
+            editMode: expected.editMode,
+            enableInteractiveSelection: expected.enableInteractiveSelection,
+            hapticFeedback: expected.hapticFeedback,
+            closeKeyboardWhenCompleted: expected.closeKeyboardWhenCompleted,
+            keyboard: expected.keyboard,
+            mouseCursor: expected.mouseCursor,
+            validationState: expected.validationState,
+            errorBuilder: expected.errorBuilder,
+            errorTextStyle: expected.errorTextStyle,
+            semanticsLabel: expected.semanticsLabel,
+            scrollPadding: expected.scrollPadding,
+            contextMenuBuilder: onMenu,
+          ),
+        );
+        List<String> describe(Pinput widget) => [
+          for (final node in widget.toDiagnosticsNode().getProperties())
+            if (node.name != 'controller') '${node.name}: ${node.value}',
+        ];
+        expect(describe(pinput(tester)), describe(expected));
+      },
     );
+  }
+
+  test('rejects parameters that would be ignored', () {
+    Widget item(BuildContext _, PinItemState _) => const SizedBox();
+    Widget error(BuildContext _, String? _, String _) => const SizedBox();
+    const theme = PinThemes();
+    const style = TextStyle(fontSize: 3);
+    for (final create in <Widget Function()>[
+      () => PinputFormField(length: 0),
+      () => PinputFormField(itemBuilder: item, theme: theme),
+      () => PinputFormField(errorBuilder: error, errorTextStyle: style),
+      () => Pinput(errorBuilder: error, errorTextStyle: style),
+    ]) {
+      expect(create, throwsAssertionError);
+    }
+  });
+
+  testWidgets('onCompleted runs after a failed validation', (tester) async {
+    final completed = <(String, bool)>[];
     await tester.pumpApp(
       PinputFormField(
-        length: expected.length,
-        theme: expected.theme,
-        onChanged: onText,
-        onCompleted: onText,
-        onSubmitted: onText,
-        onTap: onVoid,
-        onLongPress: onVoid,
-        onTapOutside: onOutside,
-        onTapUpOutside: onUpOutside,
-        focusNode: focusNode,
-        layout: expected.layout,
-        animation: expected.animation,
-        inputMode: expected.inputMode,
-        obscuring: expected.obscuring,
-        cursor: expected.cursor,
-        editMode: expected.editMode,
-        enableInteractiveSelection: expected.enableInteractiveSelection,
-        hapticFeedback: expected.hapticFeedback,
-        closeKeyboardWhenCompleted: expected.closeKeyboardWhenCompleted,
-        keyboard: expected.keyboard,
-        mouseCursor: expected.mouseCursor,
-        validationState: expected.validationState,
-        errorBuilder: onError,
-        errorTextStyle: expected.errorTextStyle,
-        semanticsLabel: expected.semanticsLabel,
-        scrollPadding: expected.scrollPadding,
-        contextMenuBuilder: onMenu,
+        key: field,
+        length: 4,
+        validator: (_) => 'Wrong',
+        onCompleted: (pin) =>
+            completed.add((pin, field.currentState!.hasError)),
       ),
     );
-    List<String> describe(Pinput widget) => [
-      for (final node in widget.toDiagnosticsNode().getProperties())
-        if (node.name != 'controller') '${node.name}: ${node.value}',
-    ];
-    expect(describe(pinput(tester)), describe(expected));
+    pinput(tester).controller!.setText('1111');
+    await tester.pump();
+    expect(completed, [('1111', true)]);
   });
 
   testWidgets('has the same defaults as Pinput', (tester) async {

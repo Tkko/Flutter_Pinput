@@ -53,7 +53,7 @@ class _FilledRoundedPinPutState extends State<FilledRoundedPinPut> {
         controller: controller,
         focusNode: focusNode,
         theme: PinThemes(
-          fallback: defaultPinTheme,
+          base: defaultPinTheme,
           focused: PinTheme(
             height: 68,
             width: 64,

@@ -2,13 +2,13 @@ part of '../pinput.dart';
 
 /// Keyboard and autofill settings of the hidden input behind the pins.
 @immutable
-class PinKeyboard {
+final class PinKeyboard {
   /// Creates a keyboard configuration.
   const PinKeyboard({
     this.type = TextInputType.number,
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction,
-    this.keyboardAppearance,
+    this.appearance,
     this.enableSuggestions = true,
     this.autofillHints = const [AutofillHints.oneTimeCode],
   }) : assert(
@@ -29,8 +29,10 @@ class PinKeyboard {
 
   /// The appearance of the keyboard.
   /// This setting is only honored on iOS devices.
-  /// If unset, defaults to system brightness.
-  final Brightness? keyboardAppearance;
+  /// If unset, it is dark when the ambient [DefaultTextStyle] has a light color,
+  /// and follows the system brightness when that style has no color. Set it when
+  /// the text color around the pins differs from the rest of the app.
+  final Brightness? appearance;
 
   /// See [EditableText.enableSuggestions]
   final bool enableSuggestions;
@@ -40,7 +42,7 @@ class PinKeyboard {
 
   @override
   String toString() =>
-      'PinKeyboard(type: $type, textCapitalization: $textCapitalization, textInputAction: $textInputAction, keyboardAppearance: $keyboardAppearance, enableSuggestions: $enableSuggestions, autofillHints: $autofillHints)';
+      'PinKeyboard(type: $type, textCapitalization: $textCapitalization, textInputAction: $textInputAction, appearance: $appearance, enableSuggestions: $enableSuggestions, autofillHints: $autofillHints)';
 
   @override
   bool operator ==(Object other) =>
@@ -49,7 +51,7 @@ class PinKeyboard {
       type == other.type &&
       textCapitalization == other.textCapitalization &&
       textInputAction == other.textInputAction &&
-      keyboardAppearance == other.keyboardAppearance &&
+      appearance == other.appearance &&
       enableSuggestions == other.enableSuggestions &&
       listEquals(autofillHints?.toList(), other.autofillHints?.toList());
 
@@ -59,7 +61,7 @@ class PinKeyboard {
     type,
     textCapitalization,
     textInputAction,
-    keyboardAppearance,
+    appearance,
     enableSuggestions,
     autofillHints == null ? null : Object.hashAll(autofillHints!),
   );

@@ -35,11 +35,11 @@ void main() {
       expect(_decoration(tester), isNot(idle));
     });
 
-    testWidgets('a fallback replaces the built-in state looks', (tester) async {
+    testWidgets('a base replaces the built-in state looks', (tester) async {
       const base = PinTheme(width: 10, height: 10);
       await tester.pumpApp(
         const Pinput(
-          theme: PinThemes(fallback: base),
+          theme: PinThemes(base: base),
           validationState: PinValidationState.invalid(),
         ),
       );
@@ -449,14 +449,14 @@ void main() {
     });
 
     test('PinThemes has value equality and toString', () {
-      const a = PinThemes(fallback: PinTheme(width: 10));
-      const b = PinThemes(fallback: PinTheme(width: 10));
-      const c = PinThemes(fallback: PinTheme(width: 12));
+      const a = PinThemes(base: PinTheme(width: 10));
+      const b = PinThemes(base: PinTheme(width: 10));
+      const c = PinThemes(base: PinTheme(width: 12));
       expect(a, b);
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(c));
 
-      expect(a.toString(), contains('PinThemes(fallback:'));
+      expect(a.toString(), contains('PinThemes(base:'));
 
       const allA = PinThemes.all(PinTheme(width: 10));
       const allB = PinThemes.all(PinTheme(width: 10));
@@ -467,7 +467,7 @@ void main() {
         'PinThemes.all(PinTheme(width: 10.0, height: null, textStyle: null, margin: null, padding: null, constraints: null, decoration: null, placeholder: null, alignment: null))',
       );
 
-      final resolver = PinThemes.resolveWith((item, _) => PinTheme.defaults);
+      final resolver = PinThemes.resolveWith((item) => PinTheme.defaults);
       expect(resolver.toString(), 'PinThemes.resolveWith(...)');
     });
 

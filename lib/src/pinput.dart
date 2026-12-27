@@ -92,8 +92,7 @@ class Pinput extends StatefulWidget {
     this.hapticFeedback = HapticFeedbackType.disabled,
     this.closeKeyboardWhenCompleted = true,
     this.keyboard = const PinKeyboard(),
-    this.inputFormatters = const [],
-    this.selectionControls,
+    this.inputFormatters,
     this.restorationId,
     this.mouseCursor,
     this.validationState = const PinValidationState.idle(),
@@ -107,6 +106,11 @@ class Pinput extends StatefulWidget {
        assert(
          itemBuilder == null || theme == null,
          'theme is not used with itemBuilder, style the pins in the builder',
+       ),
+       assert(
+         errorBuilder == null || errorTextStyle == null,
+         'errorTextStyle is not used with errorBuilder, style the text in the '
+         'builder',
        );
 
   /// Themes of the pin items per state, see [PinThemes].
@@ -182,6 +186,7 @@ class Pinput extends StatefulWidget {
   final PinAnimation animation;
 
   /// How the user can input the PIN. Defaults to [PinInputMode.editable].
+  /// Covers `enabled` and `readOnly` of a `TextField`.
   final PinInputMode inputMode;
 
   /// See [EditableText.autofocus]
@@ -216,29 +221,35 @@ class Pinput extends StatefulWidget {
   /// [PinCursor.blinking]. Pass a `child` to customize its appearance.
   final PinCursor cursor;
 
-  /// Keyboard and autofill settings, see [PinKeyboard].
+  /// Keyboard and autofill settings, like `keyboardType` and `textInputAction`
+  /// of a `TextField`, see [PinKeyboard].
   final PinKeyboard keyboard;
 
-  /// See [EditableText.inputFormatters]
-  final List<TextInputFormatter> inputFormatters;
+  /// See [EditableText.inputFormatters].
+  ///
+  /// If null and [PinKeyboard.type] is [TextInputType.number], whitespace and
+  /// dashes are removed, so pasting `123-456` fills six pins. A list, also an
+  /// empty one, replaces this default.
+  final List<TextInputFormatter>? inputFormatters;
 
-  /// Optional masking of filled pins. Null displays the original text.
+  /// Optional masking of filled pins, like `obscureText` of a `TextField`. Null
+  /// displays the original text.
   ///
   /// Also enables native text obscuring. Custom item builders must mask their
   /// own visible content; they still receive the original value.
   final PinObscuring? obscuring;
 
-  /// See [EditableText.selectionControls]
-  final TextSelectionControls? selectionControls;
-
   /// See [TextField.restorationId]
   final String? restorationId;
 
-  /// Use haptic feedback everytime user types on keyboard
+  /// Use haptic feedback everytime user types on keyboard.
+  /// Text set on the [controller] gives no feedback, so a custom keyboard calls
+  /// [HapticFeedback] itself.
   /// See more details in [HapticFeedback]
   final HapticFeedbackType hapticFeedback;
 
-  /// See [EditableText.mouseCursor]
+  /// See [EditableText.mouseCursor]. By default the text cursor, or the basic
+  /// cursor with [PinInputMode.disabled] and [PinInputMode.customKeyboard].
   final MouseCursor? mouseCursor;
 
   /// App-owned validation feedback. Defaults to [PinValidationState.idle].
@@ -254,7 +265,8 @@ class Pinput extends StatefulWidget {
   /// This state never changes text, focus or [inputMode].
   final PinValidationState validationState;
 
-  /// Style of the default error text. Ignored when [errorBuilder] is supplied.
+  /// Merged over the style of the default error text. Must be null when
+  /// [errorBuilder] is set.
   final TextStyle? errorTextStyle;
 
   /// Replaces the default error content when [validationState] is invalid.
@@ -313,6 +325,8 @@ class Pinput extends StatefulWidget {
     return _PinputDefaultContextMenu(
       anchors: editableTextState.contextMenuAnchors,
       buttonItems: editableTextState.contextMenuButtonItems,
+      // The menu itself is in the overlay, outside the theme of the field.
+      isDark: _isDarkContext(editableTextState.context),
     );
   }
 
@@ -451,16 +465,9 @@ class Pinput extends StatefulWidget {
       ),
     );
     properties.add(
-      DiagnosticsProperty<List<TextInputFormatter>>(
+      DiagnosticsProperty<List<TextInputFormatter>?>(
         'inputFormatters',
         inputFormatters,
-        defaultValue: const <TextInputFormatter>[],
-      ),
-    );
-    properties.add(
-      DiagnosticsProperty<TextSelectionControls?>(
-        'selectionControls',
-        selectionControls,
         defaultValue: null,
       ),
     );

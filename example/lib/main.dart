@@ -133,7 +133,7 @@ class _PinputExampleState extends State<PinputExample> {
               controller: pinController,
               focusNode: focusNode,
               theme: PinThemes(
-                fallback: defaultPinTheme,
+                base: defaultPinTheme,
                 focused: PinTheme(
                   decoration: defaultDecoration.copyWith(
                     borderRadius: BorderRadius.circular(8),

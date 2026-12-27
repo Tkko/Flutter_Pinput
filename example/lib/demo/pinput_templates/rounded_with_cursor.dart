@@ -59,7 +59,7 @@ class _RoundedWithCustomCursorState extends State<RoundedWithCustomCursor> {
               controller: pinController,
               focusNode: focusNode,
               theme: PinThemes(
-                fallback: defaultPinTheme,
+                base: defaultPinTheme,
                 focused: PinTheme(
                   decoration: defaultDecoration.copyWith(
                     borderRadius: BorderRadius.circular(8),

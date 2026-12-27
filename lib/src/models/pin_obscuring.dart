@@ -2,7 +2,7 @@ part of '../pinput.dart';
 
 /// Masks filled pins and enables native text obscuring.
 @immutable
-class PinObscuring {
+final class PinObscuring {
   /// Masks pins with [character], a bullet by default. It must be one UTF-16
   /// code unit, as required by [EditableText].
   ///

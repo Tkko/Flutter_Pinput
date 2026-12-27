@@ -1,5 +1,42 @@
 part of '../pinput.dart';
 
+/// Removes whitespace and dashes, so formatted codes can be pasted. Doesn't
+/// filter by digits, since those can be in any script.
+final _separatorFormatter = FilteringTextInputFormatter.deny(
+  RegExp(r'[\s\-\u2010-\u2015]'),
+);
+
+/// Runs [formatters] and ignores an edit when they remove everything that was
+/// typed over the selected pins. Without the typed text such an edit would look
+/// like a deletion of those pins.
+class _RejectingTextInputFormatter extends TextInputFormatter {
+  const _RejectingTextInputFormatter(this.formatters);
+
+  final List<TextInputFormatter> formatters;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final formatted = formatters.fold(
+      newValue,
+      (value, formatter) => formatter.formatEditUpdate(oldValue, value),
+    );
+    final selection = oldValue.selection;
+    if (!selection.isValid || selection.isCollapsed) return formatted;
+    final before = selection.textBefore(oldValue.text);
+    final after = selection.textAfter(oldValue.text);
+    final insertsText =
+        newValue.text.length > before.length + after.length &&
+        newValue.text.startsWith(before) &&
+        newValue.text.endsWith(after);
+    return insertsText && formatted.text == '$before$after'
+        ? oldValue
+        : formatted;
+  }
+}
+
 class _PinOverwriteTextInputFormatter extends TextInputFormatter {
   final _PinputState state;
   const _PinOverwriteTextInputFormatter(this.state);

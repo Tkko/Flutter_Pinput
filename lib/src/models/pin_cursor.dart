@@ -2,7 +2,7 @@ part of '../pinput.dart';
 
 /// Cursor shown by the default pin renderer.
 @immutable
-class PinCursor {
+final class PinCursor {
   const PinCursor._(
     this._type,
     this._child, [
@@ -11,7 +11,7 @@ class PinCursor {
 
   /// Displays an animated cursor. Pass [child] to customize its appearance and
   /// [blinkDuration] to set how long one fade takes. The cursor does not blink
-  /// when the platform asks to reduce motion.
+  /// when the platform asks to reduce motion, or when [blinkDuration] is zero.
   const PinCursor.blinking({
     Widget? child,
     Duration blinkDuration = _PinputConstants._cursorBlinkDuration,

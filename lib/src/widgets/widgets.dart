@@ -90,7 +90,11 @@ class _PinputAnimatedCursorState extends State<_PinputAnimatedCursor>
   @override
   void didUpdateWidget(_PinputAnimatedCursor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _animationController.duration = widget.blinkDuration;
+    if (widget.blinkDuration == oldWidget.blinkDuration) return;
+    // A running repeat keeps the period it was started with.
+    _animationController
+      ..duration = widget.blinkDuration
+      ..repeat(reverse: true);
   }
 
   @override
@@ -118,10 +122,12 @@ class _PinputDefaultContextMenu extends StatelessWidget {
   const _PinputDefaultContextMenu({
     required this.anchors,
     required this.buttonItems,
+    required this.isDark,
   });
 
   final TextSelectionToolbarAnchors anchors;
   final List<ContextMenuButtonItem> buttonItems;
+  final bool isDark;
 
   static String _getLabel(
     WidgetsLocalizations localizations,
@@ -160,8 +166,6 @@ class _PinputDefaultContextMenu extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final isDark =
-        MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark;
     final backgroundColor = isDark
         ? _PinputConstants._menuDarkBackground
         : _PinputConstants._menuLightBackground;
@@ -211,6 +215,7 @@ class _PinputDefaultContextMenu extends StatelessWidget {
                   _PinputContextMenuButton(
                     label: entry.label,
                     textColor: foregroundColor,
+                    isDark: isDark,
                     onPressed: entry.item.onPressed,
                   ),
               ],
@@ -227,11 +232,13 @@ class _PinputContextMenuButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     required this.textColor,
+    required this.isDark,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final Color textColor;
+  final bool isDark;
 
   @override
   State<_PinputContextMenuButton> createState() =>
@@ -243,9 +250,7 @@ class _PinputContextMenuButtonState extends State<_PinputContextMenuButton> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark =
-        MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark;
-    final highlightColor = isDark
+    final highlightColor = widget.isDark
         ? _PinputConstants._menuDarkHighlight
         : _PinputConstants._menuLightHighlight;
 

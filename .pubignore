@@ -1,4 +1,8 @@
 example/media/*
+
+# Internal design notes
+doc/rfc/
+
 # Miscellaneous
 *.class
 *.log

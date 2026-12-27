@@ -1,0 +1,36 @@
+# Data-driven fixes for `dart fix`, from 7.x to 8.0.0.
+# Only one-to-one renames. The grouped parameters (theme, cursor, animation,
+# layout, keyboard) are in doc/migration/8.0.0.md.
+version: 1
+
+transforms:
+  - title: "Rename 'hapticFeedbackType' to 'hapticFeedback'"
+    date: 2026-12-27
+    element:
+      uris: ['package:pinput/pinput.dart']
+      constructor: ''
+      inClass: 'Pinput'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'hapticFeedbackType'
+        newName: 'hapticFeedback'
+
+  - title: "Rename 'hapticFeedbackType' to 'hapticFeedback'"
+    date: 2026-12-27
+    element:
+      uris: ['package:pinput/pinput.dart']
+      constructor: 'builder'
+      inClass: 'Pinput'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'hapticFeedbackType'
+        newName: 'hapticFeedback'
+
+  - title: "Rename 'PinputErrorBuilder' to 'PinErrorBuilder'"
+    date: 2026-12-27
+    element:
+      uris: ['package:pinput/pinput.dart']
+      typedef: 'PinputErrorBuilder'
+    changes:
+      - kind: 'rename'
+        newName: 'PinErrorBuilder'
