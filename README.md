@@ -423,6 +423,16 @@ Set the controller's value in the `verificationCompleted` callback, see [SMS aut
 
 ## Migrating to 8.0
 
+Let your coding agent do it, with this prompt:
+
+```text
+Migrate this project to Pinput 8. Read the whole file at
+https://raw.githubusercontent.com/Tkko/Flutter_Pinput/main/doc/migration/8.0.0.agents.md
+and follow it step by step.
+```
+
+Or follow the [migration guide](https://github.com/Tkko/Flutter_Pinput/blob/main/doc/migration/8.0.0.md). In short:
+
 <details>
 <summary><b>Renamed and removed options</b></summary>
 
