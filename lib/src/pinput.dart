@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
+import 'utils/pin_rows.dart';
+
 part 'pinput_state.dart';
 
 part 'utils/enums.dart';
